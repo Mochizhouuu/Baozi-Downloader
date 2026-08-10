@@ -1,0 +1,2009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <meta name="google-site-verification" content="masukkan entah lupa namanya, letaknya di tagmanager google" />
+
+    <!-- Primary Meta Tags -->
+    <title>Masukkan title web kalian sendiri</title>
+    <meta name="title" content="Baozi Downloader V4 - Download Manga Chapters Without Watermark" />
+    <meta name="description" content="Masukkan deskripsi web milikmu" />
+    <meta name="keywords" content="Masukkan keyword sendiri" />
+    <meta name="author" content="Masukkan nama/nickname dirimu" />
+    <meta name="robots" content="index, follow" />
+    <meta name="application-name" content="Masukkan nama web milikmu" />
+    <link rel="canonical" href="Masukkan url web milikmu" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="Masukkan url web milikmu" />
+    <meta property="og:title" content="Masukkan title web milikmu" />
+    <meta property="og:description" content="Masukkan deskripsi web milikmu" />
+    <meta property="og:image" content="Masukkan link gambar" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="Masukkan url web milikmu" />
+    <meta name="twitter:title" content="Masukkan title web milikmu" />
+    <meta name="twitter:description" content="Masukkan deskripsi web milikmu" />
+    <meta name="twitter:image" content="Masukkan link gambar" />
+
+    <!-- JSON-LD Structured Data -->
+    <script type="application/ld+json">
+        {
+            "@context": "https://schema.org",
+            "@type": "WebApplication",
+            "name": "Baozi Downloader V4",
+            "description": "Download manga chapters from Baozi / TWManga without watermark. Powered by OpenCV for automatic banner detection.",
+            "applicationCategory": "MultimediaApplication",
+            "operatingSystem": "All",
+            "browserRequirements": "Requires JavaScript",
+            "softwareVersion": "4",
+            "offers": {
+                "@type": "Offer",
+                "price": "0",
+                "priceCurrency": "USD"
+            },
+            "author": {
+                "@type": "Person",
+                "name": "Masukkan nama/nickname dirimu"
+            },
+            "url": "Masukkan url web milikmu"
+        }
+    </script>
+
+    <!-- PWA / Theme -->
+    <meta name="theme-color" content="#0d1a0d" />
+    <meta name="background-color" content="#060a06" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="BaoziDL" />
+
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" type="image/x-icon" href="assets/favicon/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon/favicon-16x16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon/favicon-32x32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/favicon/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon/android-chrome-192x192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="assets/favicon/android-chrome-512x512.png" />
+
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+    <!-- JSZip -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+    <!-- Google Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=masukkan id google analytic milikmu"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'masukkan id google analytic milikmu');
+    </script>
+    
+    
+
+    <style>
+        /* ===== RESET & VARIABLES ===== */
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #060a06;
+            --bg-surface: #0b120b;
+            --bg-elevated: #0f1a0f;
+            --bg-input: #090e09;
+            --border-subtle: #172217;
+            --border-soft: #243824;
+            --border-active: #2d9b7a;
+            --text-primary: #ddeedd;
+            --text-secondary: #7a9f7a;
+            --text-muted: #334d33;
+            --accent: #2d9b7a;
+            --accent-hover: #35b58e;
+            --accent-glow: rgba(45, 155, 122, 0.18);
+            --accent-dim: rgba(45, 155, 122, 0.07);
+            --red: #e07070;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --radius-xs: 5px;
+            --shadow-card: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 0 1px #172217;
+            --font: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+            --mono: 'JetBrains Mono', 'SF Mono', 'Menlo', monospace;
+            --transition: 0.18s ease;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: var(--font);
+            background-color: var(--bg-primary);
+            background-image:
+                radial-gradient(ellipse 70% 50% at 50% -5%, rgba(45, 155, 122, 0.07) 0%, transparent 65%),
+                repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(45,155,122,0.025) 40px),
+                repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(45,155,122,0.025) 40px);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ===== CARD ===== */
+        .app-card {
+            max-width: 560px;
+            width: 100%;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius);
+            padding: 0;
+            box-shadow: var(--shadow-card);
+            animation: fadeUp 0.45s ease both;
+            overflow: hidden;
+        }
+
+        .card-body {
+            padding: 1.75rem 1.75rem 1.5rem;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ===== HERO HEADER ===== */
+        .app-header {
+            background: var(--bg-elevated);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 1.25rem 1.75rem 1.1rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .app-header::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent 0%, var(--accent) 40%, var(--accent-hover) 60%, transparent 100%);
+        }
+
+        .app-header::after {
+            content: 'BAOZI DL';
+            position: absolute;
+            right: -0.5rem;
+            top: 50%;
+            transform: translateY(-50%);
+            font-family: var(--mono);
+            font-size: 4.5rem;
+            font-weight: 500;
+            color: rgba(45,155,122,0.04);
+            letter-spacing: -0.04em;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 0.6rem;
+        }
+
+        .title-line {
+            font-family: var(--mono);
+            font-size: 1.25rem;
+            font-weight: 500;
+            letter-spacing: 0.04em;
+            color: var(--text-primary);
+            line-height: 1;
+            margin: 0;
+        }
+
+        .title-line sup {
+            font-size: 0.55em;
+            font-weight: 400;
+            color: var(--accent);
+            letter-spacing: 0.06em;
+            vertical-align: super;
+            margin-left: 3px;
+        }
+
+        .header-meta {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .meta-tag {
+            font-size: 0.58rem;
+            font-weight: 500;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            padding: 0.18rem 0.5rem;
+            border-radius: var(--radius-xs);
+            font-family: var(--mono);
+        }
+
+        .meta-tag.green {
+            color: var(--accent);
+            border-color: rgba(45,155,122,0.2);
+            background: var(--accent-dim);
+        }
+
+        .meta-divider {
+            width: 1px;
+            height: 9px;
+            background: var(--border-subtle);
+            flex-shrink: 0;
+        }
+
+        .meta-author {
+            font-size: 0.58rem;
+            color: var(--text-muted);
+            letter-spacing: 0.04em;
+            font-family: var(--mono);
+        }
+
+        /* STATUS BADGE */
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.58rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            background: var(--bg-input);
+            padding: 0.28rem 0.65rem;
+            border-radius: 20px;
+            border: 1px solid var(--border-subtle);
+            flex-shrink: 0;
+            font-family: var(--mono);
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--text-muted);
+            transition: background 0.3s, box-shadow 0.3s;
+            flex-shrink: 0;
+        }
+
+        .status-dot.online {
+            background: var(--accent);
+            box-shadow: 0 0 6px var(--accent-glow);
+        }
+
+        .status-dot.offline {
+            background: var(--red);
+            box-shadow: 0 0 6px rgba(224, 112, 112, 0.3);
+        }
+
+        /* ===== INPUT ===== */
+        .input-group {
+            position: relative;
+            margin-bottom: 0.75rem;
+        }
+
+        .input-label {
+            font-size: 0.58rem;
+            font-weight: 500;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 0.4rem;
+            display: block;
+            font-family: var(--mono);
+        }
+
+        .input-group .input-icon {
+            position: absolute;
+            left: 0.9rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            pointer-events: none;
+        }
+
+        .input-group input {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 0.72rem 0.9rem 0.72rem 2.4rem;
+            color: var(--text-primary);
+            font-family: var(--mono);
+            font-size: 0.78rem;
+            outline: none;
+            transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+        }
+
+        .input-group input::placeholder {
+            color: rgba(51, 77, 51, 0.7);
+            font-family: var(--mono);
+        }
+
+        .input-group input:focus {
+            border-color: var(--border-active);
+            background: #0b120b;
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .input-group input:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        /* ===== ACTION ROW ===== */
+        .action-row {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .btn-ghost {
+            flex: 1;
+            background: transparent;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 0.55rem 0.5rem;
+            font-family: var(--font);
+            font-weight: 500;
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: border-color var(--transition), color var(--transition), background var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+
+        .btn-ghost:hover {
+            border-color: var(--border-soft);
+            color: var(--text-secondary);
+            background: var(--accent-dim);
+        }
+
+        .btn-ghost svg {
+            width: 12px;
+            height: 12px;
+            opacity: 0.6;
+            flex-shrink: 0;
+        }
+
+        .btn-ghost i {
+            font-size: 0.65rem;
+            opacity: 0.6;
+        }
+
+        /* ===== PRIMARY BUTTON ===== */
+        .btn-primary {
+            width: 100%;
+            background: var(--accent);
+            border: none;
+            border-radius: var(--radius-sm);
+            padding: 0.85rem;
+            font-family: var(--font);
+            font-weight: 600;
+            font-size: 0.85rem;
+            letter-spacing: 0.04em;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            cursor: pointer;
+            margin-bottom: 1.25rem;
+            transition: background var(--transition), transform 0.15s, box-shadow var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--accent-hover);
+            box-shadow: 0 4px 24px var(--accent-glow), 0 0 0 1px rgba(45,155,122,0.3);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-primary .spinner {
+            display: none;
+            animation: spin 0.8s linear infinite;
+        }
+
+        .btn-primary.loading .spinner { display: inline-block; }
+        .btn-primary.loading .btn-label { display: none; }
+        .btn-primary.loading .btn-icon { display: none; }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ===== PROGRESS ===== */
+        .progress-wrap {
+            margin-bottom: 1.1rem;
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.58rem;
+            font-weight: 500;
+            font-family: var(--mono);
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.4rem;
+        }
+
+        .progress-bar-bg {
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: 3px;
+            height: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, var(--accent) 0%, var(--accent-hover) 100%);
+            width: 0%;
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 8px var(--accent-glow);
+        }
+
+        /* ===== LOG ===== */
+        .log-container {
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+        }
+
+        .log-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem 0.85rem;
+            border-bottom: 1px solid var(--border-subtle);
+            background: var(--bg-elevated);
+        }
+
+        .log-dots {
+            display: flex;
+            gap: 4px;
+        }
+
+        .log-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--border-soft);
+        }
+
+        .log-dot:nth-child(2) { background: rgba(45,155,122,0.3); }
+        .log-dot:last-child   { background: var(--accent); opacity: 0.85; }
+
+        .log-title {
+            font-size: 0.5rem;
+            font-weight: 500;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-family: var(--mono);
+        }
+
+        .log-body {
+            font-family: var(--mono);
+            font-size: 0.68rem;
+            color: var(--text-secondary);
+            max-height: 160px;
+            overflow-y: auto;
+            padding: 0.65rem 0.85rem;
+            line-height: 1.75;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .log-body .log-err { color: var(--red); }
+        .log-body .log-ok  { color: var(--accent); }
+
+        .log-body::-webkit-scrollbar { width: 3px; }
+        .log-body::-webkit-scrollbar-track { background: transparent; }
+        .log-body::-webkit-scrollbar-thumb { background: var(--border-soft); border-radius: 2px; }
+
+        /* ===== FOOTER ===== */
+        .app-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem 1.75rem;
+            border-top: 1px solid var(--border-subtle);
+            background: var(--bg-elevated);
+        }
+
+        .footer-copy {
+            font-size: 0.58rem;
+            color: var(--text-muted);
+            letter-spacing: 0.06em;
+            font-family: var(--mono);
+        }
+
+        .footer-actions {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .footer-link {
+            font-size: 0.58rem;
+            color: var(--text-muted);
+            background: none;
+            border: none;
+            cursor: pointer;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            transition: color var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-family: var(--font);
+            font-weight: 500;
+        }
+
+        .footer-link:hover { color: var(--text-secondary); }
+        .footer-link i { font-size: 0.5rem; }
+
+        /* ===== MODAL ===== */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 2, 0.88);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 1.5rem;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-box {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-soft);
+            border-radius: var(--radius);
+            max-width: 440px;
+            width: 100%;
+            padding: 1.75rem;
+            animation: scaleIn 0.2s ease both;
+        }
+
+        @keyframes scaleIn {
+            from {
+                opacity: 0;
+                transform: scale(0.96);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .modal-box h3 {
+            font-family: var(--mono);
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: 1.25rem;
+            letter-spacing: 0.04em;
+        }
+
+        .modal-box .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .modal-box .form-group label {
+            display: block;
+            font-size: 0.68rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 0.4rem;
+        }
+
+        .modal-box .form-group .required {
+            color: var(--red);
+            margin-left: 2px;
+        }
+
+        .modal-box .form-group input,
+        .modal-box .form-group textarea,
+        .modal-box .form-group select {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 0.6rem 0.8rem;
+            color: var(--text-primary);
+            font-family: var(--font);
+            font-size: 0.8rem;
+            outline: none;
+            transition: border-color var(--transition), box-shadow var(--transition);
+        }
+
+        .modal-box .form-group textarea {
+            resize: vertical;
+            min-height: 70px;
+        }
+
+        .modal-box .form-group input:focus,
+        .modal-box .form-group textarea:focus,
+        .modal-box .form-group select:focus {
+            border-color: var(--border-active);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .modal-box .form-group.error input,
+        .modal-box .form-group.error textarea {
+            border-color: rgba(224, 112, 112, 0.4);
+            box-shadow: 0 0 0 3px rgba(224, 112, 112, 0.08);
+        }
+
+        .modal-box .form-group .error-text {
+            color: var(--red);
+            font-size: 0.65rem;
+            margin-top: 3px;
+            display: none;
+        }
+
+        .modal-box .form-group .error-text.show {
+            display: block;
+        }
+
+        .radio-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .radio-group label {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-size: 0.78rem;
+            font-weight: 400;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 0.4rem 0.7rem;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            transition: border-color var(--transition), background var(--transition);
+            text-transform: none;
+            letter-spacing: 0;
+        }
+
+        .radio-group label:has(input:checked) {
+            border-color: var(--border-active);
+            background: var(--accent-dim);
+            color: var(--text-primary);
+        }
+
+        .radio-group input[type="radio"] {
+            accent-color: var(--accent);
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 0.6rem;
+            margin-top: 1.5rem;
+        }
+
+        .modal-actions button {
+            flex: 1;
+            background: transparent;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 0.6rem;
+            font-family: var(--font);
+            font-weight: 500;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .modal-actions button:first-child {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        .modal-actions button:first-child:hover {
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
+        }
+
+        .modal-actions button:last-child:hover {
+            border-color: var(--border-soft);
+            color: var(--text-primary);
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 600px) {
+            body { padding: 0.75rem; }
+            .app-header { padding: 1.1rem 1.25rem 1rem; }
+            .card-body { padding: 1.25rem; }
+            .app-footer { padding: 0.65rem 1.25rem; }
+            .title-line { font-size: 1.1rem; }
+            .status-badge { font-size: 0.52rem; padding: 0.2rem 0.5rem; }
+            .action-row { flex-wrap: wrap; }
+            .btn-ghost { flex: 1 1 auto; min-width: 60px; font-size: 0.62rem; padding: 0.5rem 0.3rem; }
+            .btn-primary { font-size: 0.8rem; padding: 0.75rem; }
+            .modal-box { padding: 1.25rem; }
+        }
+
+        @media (max-width: 400px) {
+            .app-header::after { display: none; }
+            .title-line { font-size: 0.95rem; }
+            .status-badge { font-size: 0.48rem; padding: 0.15rem 0.4rem; }
+            .input-group input { font-size: 0.72rem; padding: 0.65rem 0.7rem 0.65rem 2rem; }
+            .log-body { font-size: 0.6rem; max-height: 130px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== HIDDEN BANNER REFERENCES ===== -->
+    <img id="banner690" src="assets/banners/banner_690.png" style="display:none" crossorigin="anonymous" />
+    <img id="banner800" src="assets/banners/banner_800.png" style="display:none" crossorigin="anonymous" />
+    <img id="banner1280" src="assets/banners/banner_1280.png" style="display:none" crossorigin="anonymous" />
+    <img id="banner2000" src="assets/banners/banner_2000.png" style="display:none" crossorigin="anonymous" />
+
+    <!-- ===== APP ===== -->
+    <main class="app-card" role="main">
+
+        <!-- HERO HEADER -->
+        <header class="app-header">
+            <div class="header-top">
+                <h1 class="title-line">BAOZI DOWNLOADER<sup>V4</sup></h1>
+                <div class="status-badge">
+                    <span class="status-dot" id="statusDot"></span>
+                    <span id="statusLabel">Online</span>
+                </div>
+            </div>
+            <div class="header-meta">
+                <span class="meta-tag green">OpenCV</span>
+                <span class="meta-divider"></span>
+                <span class="meta-author">by Mochizhouuu</span>
+            </div>
+        </header>
+
+        <!-- CARD BODY -->
+        <div class="card-body">
+
+            <!-- INPUT -->
+            <div class="input-group">
+                <label class="input-label">Chapter URL</label>
+                <i class="fas fa-link input-icon"></i>
+                <input type="url" id="chapterUrl" placeholder="https://twmanga.com/..." autocomplete="url" spellcheck="false" />
+            </div>
+
+            <!-- ACTION ROW -->
+            <div class="action-row">
+                <button class="btn-ghost" id="settingsBtn">
+                    <i class="fas fa-sliders-h"></i> Settings
+                </button>
+                <button class="btn-ghost" id="resetBtn">
+                    <i class="fas fa-undo-alt"></i> Reset
+                </button>
+            </div>
+
+            <!-- DOWNLOAD BUTTON -->
+            <button id="downloadBtn" class="btn-primary" disabled>
+                <i class="fas fa-download btn-icon"></i>
+                <span class="btn-label">Download Chapter</span>
+                <i class="fas fa-spinner spinner"></i>
+            </button>
+
+            <!-- PROGRESS -->
+            <div class="progress-wrap">
+                <div class="progress-label">
+                    <span>Progress</span>
+                    <span id="progressPct">0%</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+            </div>
+
+            <!-- LOG -->
+            <div class="log-container">
+                <div class="log-header">
+                    <div class="log-dots">
+                        <span class="log-dot"></span>
+                        <span class="log-dot"></span>
+                        <span class="log-dot"></span>
+                    </div>
+                    <span class="log-title">System Log</span>
+                </div>
+                <div class="log-body" id="logBox">Loading OpenCV.js…</div>
+            </div>
+
+        </div><!-- /.card-body -->
+
+        <!-- FOOTER -->
+        <footer class="app-footer">
+            <span class="footer-copy">&copy; 2026 Mochitools</span>
+            <div class="footer-actions">
+                <button class="footer-link" id="reportLink"><i class="fas fa-flag"></i> Report</button>
+            </div>
+        </footer>
+
+    </main>
+
+    <!-- ===== SETTINGS MODAL ===== -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal-box">
+            <h3>Settings</h3>
+
+            <div class="form-group">
+                <label>Proxy Server</label>
+                <div class="radio-group">
+                    <label><input type="radio" name="proxyChoice" value="" /> Masukkan Url Proxy-nya di Sini.</label>
+                </div>
+                <p style="font-size: 0.7rem; color: var(--text-muted); margin-top: 0.5rem;">
+                    Note: Configure your own CORS proxy in the script. Do not use public proxies without permission.
+                </p>
+            </div>
+
+            <div class="form-group">
+                <label>Detection Sensitivity</label>
+                <select id="sensitivitySelect">
+                    <option value="0.50">Sensitive — 0.50</option>
+                    <option value="0.58" selected>Balanced — 0.58 (recommended)</option>
+                    <option value="0.70">Strict — 0.70</option>
+                </select>
+            </div>
+
+            <div class="modal-actions">
+                <button id="saveSettingsBtn">Save</button>
+                <button id="closeSettingsBtn">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== REPORT MODAL ===== -->
+    <div class="modal-overlay" id="reportModal">
+        <div class="modal-box">
+            <h3>Report Issue</h3>
+
+            <div class="form-group">
+                <label>Nickname <span style="color:var(--text-muted);font-weight:400;">(optional)</span></label>
+                <input type="text" id="reportNickname" placeholder="Your nickname" />
+            </div>
+
+            <div class="form-group" id="issueGroup">
+                <label>Issue Description <span class="required">*</span></label>
+                <textarea id="reportIssue" rows="3" placeholder="Please describe the issue…"></textarea>
+                <div class="error-text" id="issueError">This field is required.</div>
+            </div>
+
+            <div class="modal-actions">
+                <button id="submitReportBtn">Submit</button>
+                <button id="closeReportBtn">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== OPENCV LOADER ===== -->
+    <script>
+        (function loadOpenCV() {
+            const SOURCES = [
+                'opencv.js',
+                'https://docs.opencv.org/4.8.0/opencv.js',
+                'https://docs.opencv.org/4.7.0/opencv.js',
+                'https://docs.opencv.org/4.6.0/opencv.js'
+            ];
+            let attempt = 0;
+
+            function updateLog(msg) {
+                const el = document.getElementById('logBox');
+                if (el) el.innerHTML = msg;
+            }
+
+            function tryLoad(url) {
+                const isLocal = !url.startsWith('http');
+                updateLog(isLocal ? 'Loading OpenCV.js…' : 'Loading OpenCV.js from CDN…');
+
+                const script = document.createElement('script');
+                script.async = true;
+                script.src = url;
+
+                const timeout = setTimeout(() => {
+                    script.onerror();
+                }, isLocal ? 30000 : 60000);
+
+                script.onload = function() {
+                    clearTimeout(timeout);
+                    if (typeof onOpenCvLoaded === 'function') onOpenCvLoaded();
+                };
+
+                script.onerror = function() {
+                    clearTimeout(timeout);
+                    if (script.parentNode) script.parentNode.removeChild(script);
+                    attempt++;
+                    if (attempt < SOURCES.length) {
+                        console.warn('OpenCV source failed:', url, 'trying next:', SOURCES[attempt]);
+                        tryLoad(SOURCES[attempt]);
+                    } else {
+                        updateLog('\u26a0 Failed to load OpenCV.js from all sources. Check your internet connection.');
+                        console.error('All OpenCV.js sources failed.');
+                    }
+                };
+
+                document.head.appendChild(script);
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', function() { tryLoad(SOURCES[0]); });
+            } else {
+                tryLoad(SOURCES[0]);
+            }
+        })();
+    </script>
+
+    <!-- ===== MAIN SCRIPT ===== -->
+    <script>
+        // ============================================================
+        //  CONFIGURATION
+        // ============================================================
+        // IMPORTANT: Replace with your own CORS proxy URL to avoid misuse
+        // Example: 'https://your-domain.com/cors-proxy'
+        let PROXY = 'Masukkan Url Proxy-nya di Sini.'; 
+        let MATCH_THRESHOLD = 0.58;
+        const BANNER_HEIGHT = 200;
+        const TEMPLATE_TIMEOUT_MS = 2500;
+        const ALLOWED_THRESHOLDS = [0.50, 0.58, 0.70];
+        const WIDTH_MATCH_TOLERANCE = 0.25;
+        // IMPORTANT: Replace with your own Discord webhook URL or leave empty to disable
+        const DISCORD_WEBHOOK_URL = 'Masukkan Url webhook discord milikmu di Sini.';
+
+        // ============================================================
+        //  STATE
+        // ============================================================
+        let templateMats = [];
+        let opencvReady = false;
+        let bannerReady = false;
+        let isProcessing = false;
+        let currentAbortController = null;
+
+        // ============================================================
+        //  DOM REFS
+        // ============================================================
+        const urlInput = document.getElementById('chapterUrl');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const settingsBtn = document.getElementById('settingsBtn');
+        const progressFill = document.getElementById('progressFill');
+        const progressPct = document.getElementById('progressPct');
+        const logBox = document.getElementById('logBox');
+        const statusDot = document.getElementById('statusDot');
+        const statusLabel = document.getElementById('statusLabel');
+
+        // ============================================================
+        //  OPENCV INIT
+        // ============================================================
+        function onOpenCvLoaded() {
+            log('OpenCV.js loaded, initializing…');
+            let attempts = 0;
+            const interval = setInterval(() => {
+                if (typeof cv !== 'undefined' && cv.Mat) {
+                    clearInterval(interval);
+                    opencvReady = true;
+                    log('OpenCV ready.');
+                    loadBannerReferences();
+                } else if (++attempts > 50) {
+                    clearInterval(interval);
+                    log('Failed to initialize OpenCV.', true);
+                }
+            }, 100);
+        }
+
+        // ============================================================
+        //  ONLINE STATUS
+        // ============================================================
+        function updateOnlineStatus() {
+            const online = navigator.onLine;
+            if (online) {
+                statusDot.className = 'status-dot online';
+                statusLabel.textContent = 'Online';
+                if (bannerReady && !isProcessing) downloadBtn.disabled = false;
+                if (!window._wasOnline) {
+                    log('Internet connection restored.');
+                    window._wasOnline = true;
+                }
+            } else {
+                statusDot.className = 'status-dot offline';
+                statusLabel.textContent = 'Offline';
+                downloadBtn.disabled = true;
+                downloadBtn.title = 'No internet connection';
+                if (window._wasOnline !== false) {
+                    log('No internet connection.', true);
+                    window._wasOnline = false;
+                }
+            }
+        }
+
+        window.addEventListener('online', updateOnlineStatus);
+        window.addEventListener('offline', updateOnlineStatus);
+
+        // ============================================================
+        //  HELPERS
+        // ============================================================
+        function log(msg, isError = false, colorOverride = null) {
+            const color = colorOverride || (isError ? '#e07070' : '#2d9b7a');
+            const prefix = isError ? '✗ ' : '› ';
+            logBox.innerHTML += `<span style="color:${color}">${prefix}${msg}</span><br>`;
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        function setProgress(pct) {
+            const v = Math.min(100, pct);
+            progressFill.style.width = v + '%';
+            progressPct.textContent = Math.round(v) + '%';
+        }
+
+        function resetUI() {
+            urlInput.value = '';
+            setProgress(0);
+            logBox.innerHTML = 'Ready. Paste a chapter URL and click Download.';
+            if (currentAbortController) currentAbortController.abort();
+            isProcessing = false;
+            downloadBtn.classList.remove('loading');
+            if (bannerReady && navigator.onLine) downloadBtn.disabled = false;
+            else downloadBtn.disabled = true;
+            downloadBtn.querySelector('.btn-label').textContent = 'Download Chapter';
+        }
+
+        function sanitizeFilename(name) {
+            if (!name) return 'baozi_chapter';
+            return name.replace(/[\\/*?:"<>|]/g, '').trim().substring(0, 200);
+        }
+
+        function formatTimestamp() {
+            const d = new Date();
+            return `${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()} | ${String(d.getHours()).padStart(2,'0')}.${String(d.getMinutes()).padStart(2,'0')} WIB`;
+        }
+
+        function clamp01(v) {
+            if (!Number.isFinite(v)) return 0;
+            return Math.max(0, Math.min(1, v));
+        }
+
+        function normalizeThreshold(v) {
+            if (!Number.isFinite(v)) return 0.58;
+            return ALLOWED_THRESHOLDS.reduce((closest, current) => {
+                return Math.abs(current - v) < Math.abs(closest - v) ? current : closest;
+            }, ALLOWED_THRESHOLDS[0]);
+        }
+
+        function safeDelete(mat) {
+            try { if (mat && typeof mat.delete === 'function') mat.delete(); } catch (_) {}
+        }
+
+        function deleteTemplateMats() {
+            templateMats.forEach(t => {
+                safeDelete(t.raw);
+                safeDelete(t.gray);
+                safeDelete(t.edge);
+                safeDelete(t.mask);
+                safeDelete(t.dark);
+            });
+            templateMats = [];
+        }
+
+        // ============================================================
+        //  DISCORD REPORT
+        // ============================================================
+        async function sendReportToDiscord(nickname, issue) {
+            if (!DISCORD_WEBHOOK_URL || DISCORD_WEBHOOK_URL.includes('your_webhook_url_here')) return;
+            await fetch(DISCORD_WEBHOOK_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    embeds: [{
+                        title: 'Baozi Downloader Issue Report',
+                        color: 34949,
+                        fields: [
+                            { name: 'Nickname', value: nickname || 'Anonymous', inline: true },
+                            { name: 'Issue', value: issue.substring(0, 1024) },
+                            { name: 'Timestamp', value: formatTimestamp(), inline: true }
+                        ]
+                    }]
+                })
+            });
+        }
+
+        // ============================================================
+        //  OPENCV UTILITIES
+        // ============================================================
+        function imgToCanvas(img, crop = null) {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            if (crop) {
+                canvas.width = crop.sw;
+                canvas.height = crop.sh;
+                ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, crop.sw, crop.sh);
+            } else {
+                canvas.width = img.naturalWidth;
+                canvas.height = img.naturalHeight;
+                ctx.drawImage(img, 0, 0);
+            }
+            return canvas;
+        }
+
+        function canvasToGrayMat(canvas) {
+            const rgba = cv.imread(canvas);
+            const gray = new cv.Mat();
+            cv.cvtColor(rgba, gray, cv.COLOR_RGBA2GRAY);
+            rgba.delete();
+            return gray;
+        }
+
+        function preprocessTemplate(grayMat, targetWidth, targetHeight) {
+            const raw = new cv.Mat();
+            const equalized = new cv.Mat();
+            const blurred = new cv.Mat();
+            const edge = new cv.Mat();
+
+            cv.resize(grayMat, raw, new cv.Size(targetWidth, targetHeight), 0, 0, cv.INTER_AREA);
+            cv.equalizeHist(raw, equalized);
+            cv.GaussianBlur(equalized, blurred, new cv.Size(3, 3), 0, 0, cv.BORDER_DEFAULT);
+            cv.Canny(blurred, edge, 45, 135);
+
+            const dark = createDarkMask(raw);
+            blurred.delete();
+            return { raw, gray: equalized, edge, dark };
+        }
+
+        function createTemplateMask(rawMat) {
+            const mask = new cv.Mat();
+            const kernel = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(5, 5));
+            cv.threshold(rawMat, mask, 246, 255, cv.THRESH_BINARY_INV);
+            cv.dilate(mask, mask, kernel);
+            kernel.delete();
+            return mask;
+        }
+
+        function createDarkMask(rawMat) {
+            const dark = new cv.Mat();
+            const kernel = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(3, 3));
+            cv.threshold(rawMat, dark, 135, 255, cv.THRESH_BINARY_INV);
+            cv.morphologyEx(dark, dark, cv.MORPH_OPEN, kernel);
+            cv.dilate(dark, dark, kernel);
+            kernel.delete();
+            return dark;
+        }
+
+        function getMatVariance(grayMat) {
+            const mean = new cv.Mat();
+            const std = new cv.Mat();
+            cv.meanStdDev(grayMat, mean, std);
+            const stdVal = std.doubleAt(0, 0) || 0;
+            mean.delete();
+            std.delete();
+            return stdVal * stdVal;
+        }
+
+        function matchSameSize(src, templ) {
+            const result = new cv.Mat();
+            cv.matchTemplate(src, templ, result, cv.TM_CCOEFF_NORMED);
+            const mm = cv.minMaxLoc(result);
+            result.delete();
+            return clamp01(mm.maxVal);
+        }
+
+        function meanAbsSimilarity(src, templ) {
+            const diff = new cv.Mat();
+            cv.absdiff(src, templ, diff);
+            const mean = cv.mean(diff)[0] || 255;
+            diff.delete();
+            return clamp01(1 - (mean / 255));
+        }
+
+        function maskedMeanAbsSimilarity(src, templ, mask) {
+            const diff = new cv.Mat();
+            cv.absdiff(src, templ, diff);
+            const mean = cv.mean(diff, mask)[0] || 255;
+            diff.delete();
+            return clamp01(1 - (mean / 255));
+        }
+
+        function darkMaskSimilarity(regionDark, templateDark, regionDarkPixels, templateDarkPixels) {
+            if (!regionDarkPixels || !templateDarkPixels) return 0;
+
+            const intersection = new cv.Mat();
+            const union = new cv.Mat();
+            cv.bitwise_and(regionDark, templateDark, intersection);
+            cv.bitwise_or(regionDark, templateDark, union);
+
+            const interCount = cv.countNonZero(intersection);
+            const unionCount = cv.countNonZero(union);
+            intersection.delete();
+            union.delete();
+
+            const recall = templateDarkPixels ? interCount / templateDarkPixels : 0;
+            const precision = regionDarkPixels ? interCount / regionDarkPixels : 0;
+            const iou = unionCount ? interCount / unionCount : 0;
+            const f1 = (precision + recall) > 0 ? (2 * precision * recall) / (precision + recall) : 0;
+            return clamp01((f1 * 0.75) + (iou * 0.25));
+        }
+
+        function waitForTemplateImage(img) {
+            return new Promise(resolve => {
+                if (img.complete && img.naturalWidth > 0) { resolve(img); return; }
+                let done = false;
+                const finish = value => { if (done) return;
+                    done = true;
+                    img.onload = null;
+                    img.onerror = null;
+                    resolve(value); };
+                const timer = setTimeout(() => finish(null), TEMPLATE_TIMEOUT_MS);
+                img.onload = () => { clearTimeout(timer);
+                    finish(img.naturalWidth > 0 ? img : null); };
+                img.onerror = () => { clearTimeout(timer);
+                    finish(null); };
+            });
+        }
+
+        // ============================================================
+        //  LOAD BANNER TEMPLATES
+        // ============================================================
+        async function loadBannerReferences() {
+            if (!opencvReady) return;
+            log('Loading banner templates…');
+            const imgs = [
+                document.getElementById('banner690'),
+                document.getElementById('banner800'),
+                document.getElementById('banner1280'),
+                document.getElementById('banner2000')
+            ].filter(Boolean);
+
+            try {
+                const loadedImgs = (await Promise.all(imgs.map(waitForTemplateImage))).filter(Boolean);
+                deleteTemplateMats();
+
+                for (const img of loadedImgs) {
+                    if (!img.naturalWidth || !img.naturalHeight) continue;
+                    const sourceCanvas = imgToCanvas(img);
+                    const grayRaw = canvasToGrayMat(sourceCanvas);
+
+                    const tmplWidth = img.naturalWidth;
+                    const tmplHeight = img.naturalHeight || BANNER_HEIGHT;
+
+                    const normalized = preprocessTemplate(grayRaw, tmplWidth, tmplHeight);
+                    const mask = createTemplateMask(normalized.raw);
+                    const maskPixels = cv.countNonZero(mask);
+                    const edgePixels = cv.countNonZero(normalized.edge);
+                    const darkPixels = cv.countNonZero(normalized.dark);
+                    grayRaw.delete();
+
+                    if (maskPixels < 250) {
+                        safeDelete(normalized.raw);
+                        safeDelete(normalized.gray);
+                        safeDelete(normalized.edge);
+                        safeDelete(normalized.dark);
+                        safeDelete(mask);
+                        continue;
+                    }
+
+                    templateMats.push({
+                        id: img.id,
+                        width: tmplWidth,
+                        height: tmplHeight,
+                        maskPixels,
+                        edgePixels,
+                        darkPixels,
+                        raw: normalized.raw,
+                        gray: normalized.gray,
+                        edge: normalized.edge,
+                        dark: normalized.dark,
+                        mask
+                    });
+                }
+
+                bannerReady = templateMats.length > 0;
+                if (!bannerReady) throw new Error('No banner templates loaded.');
+
+                const dims = templateMats.map(t => `${t.width}×${t.height}`).join(', ');
+                logBox.innerHTML =
+                    `Ready. Loaded ${templateMats.length} templates: ${dims}. V4 detection active.`;
+                if (navigator.onLine) downloadBtn.disabled = false;
+            } catch (err) {
+                deleteTemplateMats();
+                bannerReady = false;
+                logBox.innerHTML = 'Failed to load banner templates.';
+                console.error(err);
+            }
+        }
+
+        // ============================================================
+        //  FULL-IMAGE BANNER DETECTION
+        // ============================================================
+        function detectFullImageBanner(grayMat, imgWidth, imgHeight) {
+            if (imgHeight > 250 || imgHeight < 150 || imgWidth < 300) {
+                return { isBanner: false, score: 0, confidence: 'none' };
+            }
+
+            const h = imgHeight,
+                w = imgWidth;
+
+            // 1. Overall whiteness
+            const bgMask = new cv.Mat();
+            cv.threshold(grayMat.clone(), bgMask, 245, 255, cv.THRESH_BINARY);
+            const whiteCount = cv.countNonZero(bgMask);
+            const whiteRatio = whiteCount / (w * h);
+            bgMask.delete();
+            if (whiteRatio < 0.80 || whiteRatio > 0.99) {
+                return { isBanner: false, score: 0, confidence: 'none', reason: 'white_ratio' };
+            }
+
+            // 2. Symmetry
+            const halfW = Math.floor(w / 2);
+            const leftHalf = grayMat.roi(new cv.Rect(0, 0, halfW, h));
+            const rightHalf = grayMat.roi(new cv.Rect(w - halfW, 0, halfW, h));
+            const flippedRight = new cv.Mat();
+            cv.flip(rightHalf, flippedRight, 1);
+            const symDiff = new cv.Mat();
+            cv.absdiff(leftHalf, flippedRight, symDiff);
+            const symMean = cv.mean(symDiff)[0] || 255;
+            const symmetryScore = clamp01(1 - (symMean / 255));
+            safeDelete(flippedRight);
+            safeDelete(symDiff);
+            if (symmetryScore < 0.30) {
+                return { isBanner: false, score: 0, confidence: 'none', reason: 'asymmetric' };
+            }
+
+            // 3. Zone distribution
+            const thirdH = Math.floor(h / 3);
+            const zones = [
+                { y: 0, label: 'top' },
+                { y: thirdH, label: 'mid' },
+                { y: 2 * thirdH, label: 'bot' }
+            ];
+            let validZones = 0;
+            for (const z of zones) {
+                const zone = grayMat.roi(new cv.Rect(0, z.y, w, thirdH));
+                const mask = new cv.Mat();
+                const thresh = z.label === 'top' ? 240 : 140;
+                cv.threshold(zone.clone(), mask, thresh, 255, cv.THRESH_BINARY_INV);
+                const nonWhite = cv.countNonZero(mask);
+                const ratio = nonWhite / (w * thirdH);
+                mask.delete();
+                if (z.label === 'top' && ratio >= 0.01 && ratio <= 0.15) validZones++;
+                if (z.label === 'mid' && ratio >= 0.02 && ratio <= 0.20) validZones++;
+                if (z.label === 'bot' && ratio >= 0.01 && ratio <= 0.15) validZones++;
+            }
+            if (validZones < 3) {
+                return { isBanner: false, score: 0, confidence: 'none', reason: 'content_distribution' };
+            }
+
+            // 4. Centered content
+            const centerW = Math.floor(w * 0.5);
+            const edgeW = Math.floor(w * 0.25);
+            const centerX = Math.floor((w - centerW) / 2);
+            const centerZone = grayMat.roi(new cv.Rect(centerX, 0, centerW, h));
+            const leftEdgeZone = grayMat.roi(new cv.Rect(0, 0, edgeW, h));
+            const rightEdgeZone = grayMat.roi(new cv.Rect(w - edgeW, 0, edgeW, h));
+
+            const cMask = new cv.Mat(),
+                lMask = new cv.Mat(),
+                rMask = new cv.Mat();
+            cv.threshold(centerZone.clone(), cMask, 240, 255, cv.THRESH_BINARY_INV);
+            cv.threshold(leftEdgeZone.clone(), lMask, 240, 255, cv.THRESH_BINARY_INV);
+            cv.threshold(rightEdgeZone.clone(), rMask, 240, 255, cv.THRESH_BINARY_INV);
+            const centerContent = cv.countNonZero(cMask) / (centerW * h);
+            const leftEdgeContent = cv.countNonZero(lMask) / (edgeW * h);
+            const rightEdgeContent = cv.countNonZero(rMask) / (edgeW * h);
+            cMask.delete();
+            lMask.delete();
+            rMask.delete();
+
+            const edgesEmpty = leftEdgeContent < 0.05 && rightEdgeContent < 0.05;
+            const centerHasContent = centerContent > 0.03;
+            if (!edgesEmpty || !centerHasContent) {
+                return { isBanner: false, score: 0, confidence: 'none', reason: 'not_centered' };
+            }
+
+            const score = clamp01(
+                (whiteRatio * 0.25) + (symmetryScore * 0.20) + (validZones === 3 ? 0.50 : 0) +
+                (edgesEmpty ? 0.05 : 0)
+            );
+
+            return {
+                isBanner: score >= 0.75,
+                score,
+                confidence: score >= 0.85 ? 'high' : score >= 0.75 ? 'medium' : 'low',
+                details: { whiteRatio, symmetryScore, centerContent, leftEdgeContent, rightEdgeContent }
+            };
+        }
+
+        // ============================================================
+        //  REGION SCORING
+        // ============================================================
+        function getRegionData(img, regionType) {
+            const w = img.naturalWidth;
+            const h = img.naturalHeight;
+            if (h <= BANNER_HEIGHT) return null;
+
+            const sx = 0;
+            const sy = regionType === 'top' ? 0 : h - BANNER_HEIGHT;
+            const canvas = imgToCanvas(img, { sx, sy, sw: w, sh: BANNER_HEIGHT });
+            const grayRaw = canvasToGrayMat(canvas);
+            const variance = getMatVariance(grayRaw);
+
+            const edge = new cv.Mat();
+            const blurred = new cv.Mat();
+            cv.GaussianBlur(grayRaw, blurred, new cv.Size(3, 3), 0, 0, cv.BORDER_DEFAULT);
+            cv.Canny(blurred, edge, 45, 135);
+
+            const dark = createDarkMask(grayRaw);
+            const edgePixels = cv.countNonZero(edge);
+            const darkPixels = cv.countNonZero(dark);
+            blurred.delete();
+
+            return { cropHeight: BANNER_HEIGHT, variance, edgePixels, darkPixels, raw: grayRaw, edge, dark, width: w };
+        }
+
+        function scoreRegionWithTemplates(region) {
+            let best = {
+                score: 0,
+                grayScore: 0,
+                edgeScore: 0,
+                diffScore: 0,
+                maskScore: 0,
+                darkScore: 0,
+                structureScore: 0,
+                templateId: '-',
+                method: '-',
+                widthDiff: Infinity
+            };
+
+            for (const tmpl of templateMats) {
+                const widthDiff = Math.abs(region.width - tmpl.width) / region.width;
+                const widthConfidence = widthDiff <= WIDTH_MATCH_TOLERANCE ? 1.0 :
+                    widthDiff <= 0.50 ? 0.7 : 0.4;
+
+                const resizedRaw = new cv.Mat();
+                const resizedGray = new cv.Mat();
+                const resizedEdge = new cv.Mat();
+                const resizedDark = new cv.Mat();
+
+                cv.resize(region.raw, resizedRaw, new cv.Size(tmpl.width, tmpl.height), 0, 0, cv.INTER_AREA);
+                cv.equalizeHist(resizedRaw, resizedGray);
+                cv.resize(region.edge, resizedEdge, new cv.Size(tmpl.width, tmpl.height), 0, 0, cv.INTER_NEAREST);
+                cv.resize(region.dark, resizedDark, new cv.Size(tmpl.width, tmpl.height), 0, 0, cv.INTER_NEAREST);
+
+                const maskScore = maskedMeanAbsSimilarity(resizedRaw, tmpl.raw, tmpl.mask);
+                const grayScore = matchSameSize(resizedGray, tmpl.gray);
+                const diffScore = meanAbsSimilarity(resizedRaw, tmpl.raw);
+                let edgeScore = 0,
+                    darkScore = 0;
+                if (region.edgePixels > 60 && tmpl.edgePixels > 60) edgeScore = matchSameSize(resizedEdge, tmpl.edge);
+                if (region.darkPixels > 20 && tmpl.darkPixels > 20) darkScore = darkMaskSimilarity(resizedDark, tmpl.dark,
+                    region.darkPixels, tmpl.darkPixels);
+
+                const structureScore = Math.max(grayScore, edgeScore, darkScore);
+                const combined = clamp01(
+                    (maskScore * 0.25) + (grayScore * 0.30) + (edgeScore * 0.18) + (darkScore * 0.25) + (diffScore *
+                    0.02)
+                );
+                const adjustedScore = combined * widthConfidence;
+
+                safeDelete(resizedRaw);
+                safeDelete(resizedGray);
+                safeDelete(resizedEdge);
+                safeDelete(resizedDark);
+
+                if (adjustedScore > best.score) {
+                    best = {
+                        score: adjustedScore,
+                        grayScore,
+                        edgeScore,
+                        diffScore,
+                        maskScore,
+                        darkScore,
+                        structureScore,
+                        templateId: tmpl.id,
+                        method: widthDiff <= WIDTH_MATCH_TOLERANCE ? 'width-match' : 'width-scaled',
+                        widthDiff
+                    };
+                }
+            }
+            return best;
+        }
+
+        function checkBannerRegion(img, regionType) {
+            const h = img.naturalHeight;
+            const w = img.naturalWidth;
+
+            // Full-image banner
+            if (h <= 250) {
+                const canvas = imgToCanvas(img);
+                const grayFull = canvasToGrayMat(canvas);
+                const result = detectFullImageBanner(grayFull, w, h);
+                safeDelete(grayFull);
+                return {
+                    isBanner: result.isBanner,
+                    isFullImageBanner: true,
+                    score: result.score,
+                    maxVal: result.score,
+                    cropHeight: h,
+                    confidence: result.confidence,
+                    method: 'full-image',
+                    templateId: '-',
+                    reason: result.reason || ''
+                };
+            }
+
+            if (h <= BANNER_HEIGHT) {
+                return { isBanner: false, score: 0, maxVal: 0, cropHeight: BANNER_HEIGHT, variance: 0,
+                    confidence: 'none' };
+            }
+
+            const region = getRegionData(img, regionType);
+            if (!region) {
+                return { isBanner: false, score: 0, maxVal: 0, cropHeight: BANNER_HEIGHT, variance: 0,
+                    confidence: 'none' };
+            }
+
+            const best = scoreRegionWithTemplates(region);
+            const hasShapeEvidence = best.grayScore >= 0.30 || best.edgeScore >= 0.18 || best.darkScore >= 0.28;
+            const widthAcceptable = best.widthDiff <= 0.50;
+            const strongTextEvidence = best.darkScore >= 0.42 && (best.grayScore >= 0.22 || best.edgeScore >= 0.12 ||
+                best.maskScore >= 0.88);
+            const veryHighTemplateEvidence = best.maskScore >= 0.93 && best.grayScore >= 0.45;
+
+            const normalMatch = best.score >= MATCH_THRESHOLD && hasShapeEvidence && widthAcceptable;
+            const isBanner = normalMatch || strongTextEvidence || veryHighTemplateEvidence;
+            const confidence = best.score >= 0.78 && hasShapeEvidence && widthAcceptable ? 'high' :
+                isBanner ? 'medium' : 'low';
+
+            safeDelete(region.raw);
+            safeDelete(region.edge);
+            safeDelete(region.dark);
+
+            return {
+                isBanner,
+                isFullImageBanner: false,
+                score: best.score,
+                maxVal: best.score,
+                grayScore: best.grayScore,
+                edgeScore: best.edgeScore,
+                diffScore: best.diffScore,
+                maskScore: best.maskScore,
+                darkScore: best.darkScore,
+                structureScore: best.structureScore,
+                cropHeight: BANNER_HEIGHT,
+                variance: region.variance,
+                edgePixels: region.edgePixels,
+                darkPixels: region.darkPixels,
+                templateId: best.templateId,
+                widthDiff: best.widthDiff,
+                method: best.method,
+                confidence
+            };
+        }
+
+        // ============================================================
+        //  CROP IMAGE
+        // ============================================================
+        async function cropImageRegion(img, regionType, cropHeight = BANNER_HEIGHT) {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            const w = img.naturalWidth;
+            const h = img.naturalHeight;
+            const cutHeight = Math.min(BANNER_HEIGHT, Math.max(1, h - 1));
+
+            if (regionType === 'top') {
+                canvas.width = w;
+                canvas.height = h - cutHeight;
+                ctx.drawImage(img, 0, cutHeight, w, h - cutHeight, 0, 0, w, h - cutHeight);
+            } else {
+                canvas.width = w;
+                canvas.height = h - cutHeight;
+                ctx.drawImage(img, 0, 0, w, h - cutHeight, 0, 0, w, h - cutHeight);
+            }
+            return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.94));
+        }
+
+        // ============================================================
+        //  NETWORK & DOWNLOAD
+        // ============================================================
+        function convertChapterUrl(inputUrl) {
+            let url = inputUrl.trim();
+            if (!url.startsWith('http')) url = 'https://' + url;
+            try {
+                const urlObj = new URL(url);
+                if (urlObj.hostname === 'www.twmanga.com') return `https://app.baozimh.com/baozimhapp${urlObj.pathname}${urlObj.search}`;
+                return url;
+            } catch (_) { return url; }
+        }
+
+        function convertImageUrl(u) {
+            return u.replace(/^https?:\/\/(?:[\w-]+)\.baozicdn\.com\/(.+)$/, 'https://static-tw.baozimh.com/$1');
+        }
+
+        async function fetchViaProxy(url, signal) {
+            const proxyUrl = `${PROXY}?url=${encodeURIComponent(url)}`;
+            const res = await fetch(proxyUrl, { signal });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return await res.text();
+        }
+
+        function extractChapterTitle(html) {
+            try {
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                let title = doc.querySelector('span.title, .chapter-title, .comic-title, h1.title');
+                if (title && title.textContent.trim()) return title.textContent.trim();
+                title = doc.querySelector('title');
+                if (title && title.textContent) return title.textContent.split(/[-|]/)[0].trim() || 'baozi_chapter';
+                return 'baozi_chapter';
+            } catch (_) { return 'baozi_chapter'; }
+        }
+
+        function extractImageUrlsFromHtml(html, baseUrl) {
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const images = doc.querySelectorAll('img[src], img[data-src]');
+            let urls = [];
+            images.forEach(img => {
+                let src = img.getAttribute('src') || img.getAttribute('data-src');
+                if (!src) return;
+                try {
+                    if (!src.startsWith('http')) src = new URL(src, baseUrl).href;
+                    src = convertImageUrl(src);
+                    if (/\.(jpe?g|png|webp|gif)/i.test(src) &&
+                        !/(ad|placeholder|logo|banner|sponsor|watermark|wm|cover)/i.test(src) &&
+                        /(chapter|comic|manga|page)/i.test(src) &&
+                        !/(thumb|icon|avatar)/i.test(src)) {
+                        urls.push(src);
+                    }
+                } catch (_) {}
+            });
+            if (urls.length === 0) {
+                const regex = /https?:\/\/[^\/]+\.baozicdn\.com\/[^"' ]+\.(jpg|jpeg|png|webp|gif)/gi;
+                let matches = html.match(regex);
+                if (matches) matches.forEach(m => urls.push(convertImageUrl(m)));
+            }
+            let unique = [...new Set(urls)].filter(u => !/cover/i.test(u));
+            unique.sort((a, b) => (a.match(/(\d+)/)?.[1] || 0) - (b.match(/(\d+)/)?.[1] || 0));
+            return unique;
+        }
+
+        // ============================================================
+        //  CORE DOWNLOAD PROCESS
+        // ============================================================
+        async function downloadAndCrop(links, signal) {
+            const zip = new JSZip();
+            let success = 0,
+                topCut = 0,
+                bottomCut = 0,
+                original = 0,
+                fullBannerSkipped = 0;
+
+            for (let i = 0; i < links.length; i++) {
+                if (signal?.aborted) throw new Error('Aborted');
+                const url = links[i];
+                const ext = url.split('.').pop().split('?')[0];
+                const filename = (i + 1).toString().padStart(3, '0') + '.' + ext;
+                log(`[${i + 1}/${links.length}] ${filename}`);
+
+                try {
+                    const proxyUrl = `${PROXY}?url=${encodeURIComponent(url)}`;
+                    const resp = await fetch(proxyUrl, { signal });
+                    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                    const blob = await resp.blob();
+                    const img = await new Promise((resolve, reject) => {
+                        const objUrl = URL.createObjectURL(blob);
+                        const imgEl = new Image();
+                        imgEl.onload = () => { URL.revokeObjectURL(objUrl);
+                            resolve(imgEl); };
+                        imgEl.onerror = () => { URL.revokeObjectURL(objUrl);
+                            reject(new Error('decode fail')); };
+                        imgEl.src = objUrl;
+                    });
+
+                    const top = checkBannerRegion(img, 'top');
+                    const bottom = checkBannerRegion(img, 'bottom');
+                    let finalBlob;
+
+                    if (top.isFullImageBanner && top.isBanner) {
+                        fullBannerSkipped++;
+                        log(`   ⊘ skip full banner (${top.confidence}, score:${top.score.toFixed(3)})`, false,
+                            '#b8a040');
+                        continue;
+                    }
+
+                    const scoreInfo = (r) =>
+                        `score ${r.score.toFixed(3)} | g:${(r.grayScore||0).toFixed(3)} e:${(r.edgeScore||0).toFixed(3)} d:${(r.darkScore||0).toFixed(3)} | tmpl:${r.templateId} wd:${(r.widthDiff||0).toFixed(2)} | ${r.method} | ${r.confidence}`;
+
+                    if (top.isBanner && bottom.isBanner) {
+                        if (top.score >= bottom.score) {
+                            finalBlob = await cropImageRegion(img, 'top', top.cropHeight);
+                            topCut++;
+                            log(`   ✂ both detected, remove TOP (${scoreInfo(top)})`, false, '#b8a040');
+                        } else {
+                            finalBlob = await cropImageRegion(img, 'bottom', bottom.cropHeight);
+                            bottomCut++;
+                            log(`   ✂ both detected, remove BOTTOM (${scoreInfo(bottom)})`, false, '#b8a040');
+                        }
+                    } else if (top.isBanner) {
+                        finalBlob = await cropImageRegion(img, 'top', top.cropHeight);
+                        topCut++;
+                        log(`   ✂ top banner removed (${scoreInfo(top)})`, false, '#b8a040');
+                    } else if (bottom.isBanner) {
+                        finalBlob = await cropImageRegion(img, 'bottom', bottom.cropHeight);
+                        bottomCut++;
+                        log(`   ✂ bottom banner removed (${scoreInfo(bottom)})`, false, '#b8a040');
+                    } else {
+                        finalBlob = blob;
+                        original++;
+                        log(`   ✓ keep (top ${top.score.toFixed(3)}, bot ${bottom.score.toFixed(3)})`, false,
+                            '#5a8a5a');
+                    }
+
+                    zip.file(filename, finalBlob);
+                    success++;
+                } catch (err) {
+                    if (err.name === 'AbortError') throw err;
+                    log(`   ✗ error: ${err.message}`, true);
+                }
+
+                setProgress(((i + 1) / links.length) * 100);
+                await new Promise(r => setTimeout(r, 120));
+            }
+
+            log(`Finished: ${success} ok (top cut:${topCut}, bottom cut:${bottomCut}, full skipped:${fullBannerSkipped}, original:${original})`);
+            if (success === 0) return null;
+            log('Building ZIP…');
+            return await zip.generateAsync({ type: 'blob' });
+        }
+
+        // ============================================================
+        //  START DOWNLOAD
+        // ============================================================
+        async function startDownload() {
+            if (!navigator.onLine) { alert('No internet connection.'); return; }
+            const rawUrl = urlInput.value.trim();
+            if (!rawUrl) { alert('Please enter a chapter URL.'); return; }
+            if (!bannerReady) { alert('OpenCV templates not ready yet.'); return; }
+            if (isProcessing) { alert('Download already in progress.'); return; }
+
+            isProcessing = true;
+            currentAbortController = new AbortController();
+            downloadBtn.disabled = true;
+            downloadBtn.classList.add('loading');
+            logBox.innerHTML = '';
+            setProgress(0);
+
+            try {
+                const fetchUrl = convertChapterUrl(rawUrl);
+                log('Fetching chapter data…');
+                const html = await fetchViaProxy(fetchUrl, currentAbortController.signal);
+                log('Fetch success');
+                const chapterTitle = extractChapterTitle(html);
+                log(`Title: "${chapterTitle}"`);
+                const imageLinks = extractImageUrlsFromHtml(html, fetchUrl);
+                log(`${imageLinks.length} images found`);
+                if (imageLinks.length === 0) throw new Error('No images found.');
+
+                const zipBlob = await downloadAndCrop(imageLinks, currentAbortController.signal);
+                if (zipBlob) {
+                    const zipName = sanitizeFilename(chapterTitle) + '.zip';
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(zipBlob);
+                    a.download = zipName;
+                    a.click();
+                    URL.revokeObjectURL(a.href);
+                    log(`ZIP downloaded as "${zipName}"`);
+                } else {
+                    throw new Error('No images were successfully downloaded.');
+                }
+            } catch (err) {
+                if (err.name === 'AbortError') log('Download cancelled.', true);
+                else log(`Error: ${err.message}`, true);
+            } finally {
+                isProcessing = false;
+                currentAbortController = null;
+                downloadBtn.classList.remove('loading');
+                if (bannerReady && navigator.onLine) downloadBtn.disabled = false;
+                downloadBtn.querySelector('.btn-label').textContent = 'Download Chapter';
+            }
+        }
+
+        // ============================================================
+        //  SETTINGS
+        // ============================================================
+        function loadSavedSettings() {
+            const savedProxy = localStorage.getItem('baozi_proxy');
+            const savedThreshold = localStorage.getItem('baozi_opencv_threshold');
+            if (savedProxy && savedProxy.trim() !== '') {
+                PROXY = savedProxy;
+            }
+            if (savedThreshold) {
+                MATCH_THRESHOLD = normalizeThreshold(parseFloat(savedThreshold));
+            }
+            const proxyRadios = document.querySelectorAll('input[name="proxyChoice"]');
+            proxyRadios.forEach(r => { r.checked = r.value === PROXY; });
+            document.getElementById('sensitivitySelect').value = String(MATCH_THRESHOLD);
+        }
+
+        function saveSettingsToLocal() {
+            localStorage.setItem('baozi_proxy', PROXY);
+            localStorage.setItem('baozi_opencv_threshold', MATCH_THRESHOLD);
+            log('Settings saved.');
+        }
+
+        function applySettingsFromModal() {
+            const selectedProxy = document.querySelector('input[name="proxyChoice"]:checked')?.value;
+            if (selectedProxy && selectedProxy.trim() !== '') PROXY = selectedProxy;
+            const newThreshold = parseFloat(document.getElementById('sensitivitySelect').value);
+            MATCH_THRESHOLD = normalizeThreshold(newThreshold);
+            saveSettingsToLocal();
+            document.getElementById('settingsModal').classList.remove('active');
+            log('Settings updated.');
+        }
+
+        // ============================================================
+        //  REPORT VALIDATION
+        // ============================================================
+        function validateReportForm() {
+            const issue = document.getElementById('reportIssue').value.trim();
+            const group = document.getElementById('issueGroup');
+            const err = document.getElementById('issueError');
+            if (!issue) {
+                group.classList.add('error');
+                err.classList.add('show');
+                return false;
+            } else {
+                group.classList.remove('error');
+                err.classList.remove('show');
+                return true;
+            }
+        }
+
+        // ============================================================
+        //  DOM EVENTS
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSavedSettings();
+            updateOnlineStatus();
+
+            downloadBtn.addEventListener('click', startDownload);
+            resetBtn.addEventListener('click', resetUI);
+
+            // Settings
+            settingsBtn.addEventListener('click', () => {
+                const proxyRadios = document.querySelectorAll('input[name="proxyChoice"]');
+                proxyRadios.forEach(r => { r.checked = r.value === PROXY; });
+                document.getElementById('sensitivitySelect').value = String(MATCH_THRESHOLD);
+                document.getElementById('settingsModal').classList.add('active');
+            });
+
+            document.getElementById('saveSettingsBtn').addEventListener('click', applySettingsFromModal);
+            document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+                document.getElementById('settingsModal').classList.remove('active');
+            });
+            document.getElementById('settingsModal').addEventListener('click', (e) => {
+                if (e.target === e.currentTarget) document.getElementById('settingsModal').classList.remove(
+                'active');
+            });
+
+            // Report
+            const reportModal = document.getElementById('reportModal');
+            document.getElementById('reportLink').addEventListener('click', (e) => {
+                e.preventDefault();
+                reportModal.classList.add('active');
+            });
+            document.getElementById('closeReportBtn').addEventListener('click', () => {
+                reportModal.classList.remove('active');
+            });
+            reportModal.addEventListener('click', (e) => {
+                if (e.target === e.currentTarget) reportModal.classList.remove('active');
+            });
+
+            document.getElementById('reportIssue').addEventListener('input', () => {
+                const group = document.getElementById('issueGroup');
+                const err = document.getElementById('issueError');
+                if (document.getElementById('reportIssue').value.trim()) {
+                    group.classList.remove('error');
+                    err.classList.remove('show');
+                }
+            });
+
+            document.getElementById('submitReportBtn').addEventListener('click', async () => {
+                if (!validateReportForm()) return;
+                const nickname = document.getElementById('reportNickname').value.trim();
+                const issue = document.getElementById('reportIssue').value.trim();
+                const btn = document.getElementById('submitReportBtn');
+                btn.disabled = true;
+                btn.textContent = 'Sending…';
+                try {
+                    await sendReportToDiscord(nickname, issue);
+                    alert('Report submitted successfully!');
+                    reportModal.classList.remove('active');
+                    document.getElementById('reportNickname').value = '';
+                    document.getElementById('reportIssue').value = '';
+                    document.getElementById('issueGroup').classList.remove('error');
+                } catch (_) {
+                    alert('Failed to submit report.');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Submit';
+                }
+            });
+
+            // Service Worker
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(reg => console.log('SW registered:', reg))
+                    .catch(err => console.log('SW registration failed:', err));
+            }
+        });
+    </script>
+</body>
+</html>
