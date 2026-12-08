@@ -1,48 +1,51 @@
 /*
- * Baozi Downloader design tokens — pastel mint + peach.
+ * Baozi Downloader design tokens — soft pastel.
  *
- * Only token values live here. Components must use var(--token) and never
- * write a color literal. Run from the mochiskill folder:
+ * Light theme is deliberately low-chroma: very pale mint/cream surfaces with
+ * muted, desaturated accents so it reads as "pastel", not "neon mint".
+ * Dark theme keeps the same hue identity but lifts the surfaces.
+ *
+ * Verify with:
  *   python3 scripts/contrast_check.py --tokens /public/baozi/assets/tokens.css
  */
 
 :root {
   color-scheme: light dark;
 
-  /* Mint is the brand hue. Neutrals are tinted toward it so every surface
-     belongs to the same family; peach is the secondary/status hue. */
-  --accent-h: 165;
-  --peach-h: 45;
+  /* Brand hue = soft sage/mint. Secondary = muted clay (peach). Neutrals are
+     tinted toward the accent hue so surfaces stay calm in both themes. */
+  --accent-h: 150;
+  --clay-h: 40;
   --neutral-h: var(--accent-h);
 
-  /* Light theme: pale mint paper, mint ink, peach for status and warnings. */
-  --bg: oklch(0.985 0.004 var(--neutral-h));
-  --surface: oklch(0.96 0.008 var(--neutral-h));
-  --surface-2: oklch(0.93 0.012 var(--neutral-h));
-  --surface-hover: oklch(0.91 0.014 var(--neutral-h));
-  --text: oklch(0.21 0.014 var(--neutral-h));
-  --text-muted: oklch(0.45 0.018 var(--neutral-h));
-  --border: oklch(0.87 0.012 var(--neutral-h));
-  --border-strong: oklch(0.60 0.03 var(--neutral-h));
-  --accent: oklch(0.52 0.10 var(--accent-h));
-  --accent-hover: oklch(0.44 0.09 var(--accent-h));
+  /* ---- Light: pale, airy, low saturation (true "pastel") ---- */
+  --bg: oklch(0.978 0.006 var(--neutral-h));
+  --surface: oklch(0.955 0.008 var(--neutral-h));
+  --surface-2: oklch(0.93 0.011 var(--neutral-h));
+  --surface-hover: oklch(0.905 0.013 var(--neutral-h));
+  --text: oklch(0.25 0.012 var(--neutral-h));
+  --text-muted: oklch(0.47 0.018 var(--neutral-h));
+  --border: oklch(0.85 0.012 var(--neutral-h));
+  --border-strong: oklch(0.6 0.03 var(--neutral-h));
+  --accent: oklch(0.55 0.09 var(--accent-h));
+  --accent-hover: oklch(0.49 0.08 var(--accent-h));
   --accent-contrast: oklch(0.99 0.003 var(--accent-h));
-  --peach: oklch(0.52 0.11 var(--peach-h));
-  --peach-soft: oklch(0.95 0.035 var(--peach-h));
-  --mint-soft: oklch(0.95 0.03 var(--accent-h));
-  --success: oklch(0.50 0.10 var(--accent-h));
-  --warning: oklch(0.52 0.11 var(--peach-h));
-  --danger: oklch(0.52 0.16 30);
-  --disabled-bg: oklch(0.93 0.01 var(--neutral-h));
+  --accent-soft: oklch(0.93 0.03 var(--accent-h));
+  --clay: oklch(0.48 0.09 var(--clay-h));
+  --clay-soft: oklch(0.93 0.03 var(--clay-h));
+  --success: oklch(0.48 0.1 var(--accent-h));
+  --warning: oklch(0.5 0.1 var(--clay-h));
+  --danger: oklch(0.5 0.14 25);
+  --disabled-bg: oklch(0.93 0.008 var(--neutral-h));
   --disabled-text: oklch(0.58 0.015 var(--neutral-h));
-  --focus-ring: oklch(0.50 0.12 var(--accent-h));
-  --log-bg: oklch(0.27 0.02 var(--neutral-h));
-  --log-text: oklch(0.94 0.008 var(--neutral-h));
-  --log-muted: oklch(0.78 0.02 var(--neutral-h));
-  --log-ok: oklch(0.88 0.06 var(--accent-h));
-  --log-warn: oklch(0.88 0.08 var(--peach-h));
-  --log-err: oklch(0.88 0.08 30);
-  --overlay: oklch(0.21 0.02 var(--neutral-h) / 0.5);
+  --focus-ring: oklch(0.5 0.1 var(--accent-h));
+  --log-bg: oklch(0.93 0.014 var(--neutral-h));
+  --log-text: oklch(0.3 0.012 var(--neutral-h));
+  --log-muted: oklch(0.48 0.016 var(--neutral-h));
+  --log-ok: oklch(0.5 0.08 var(--accent-h));
+  --log-warn: oklch(0.52 0.08 var(--clay-h));
+  --log-err: oklch(0.5 0.12 25);
+  --overlay: oklch(0.3 0.02 var(--neutral-h) / 0.4);
 
   /* Spacing: 4px base grid. */
   --space-1: 0.25rem;
@@ -55,7 +58,7 @@
   --space-8: 4rem;
   --space-9: 6rem;
 
-  /* Two families only: friendly geometric for UI, mono for URLs and logs. */
+  /* Two families: friendly geometric for UI, mono for URLs + numbers. */
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
@@ -68,7 +71,6 @@
   --leading-body: 1.6;
   --leading-heading: 1.2;
 
-  /* One radius family, two shadows for floating layers only. */
   --radius-1: 0.25rem;
   --radius-2: 0.5rem;
   --radius-pill: 999px; /* badges and status dots only */
@@ -77,11 +79,11 @@
   --radius-control: var(--radius-2);
   --icon-size: 1.25rem;
   --icon-gap: 0.5rem;
-  --shadow-1: 0 1px 2px oklch(0.2 0.02 var(--neutral-h) / 0.08);
-  --shadow-2: 0 4px 16px oklch(0.2 0.02 var(--neutral-h) / 0.12);
+  --shadow-1: 0 1px 2px oklch(0.3 0.02 var(--neutral-h) / 0.08);
+  --shadow-2: 0 4px 16px oklch(0.3 0.02 var(--neutral-h) / 0.12);
 
   --measure: 68ch;
-  --container: 64rem;
+  --container: 46rem;
   --tap: var(--control-h);
 
   --ease: cubic-bezier(0.2, 0, 0, 1);
@@ -89,66 +91,66 @@
   --dur-2: 220ms;
 }
 
-/* Dark theme: a deliberate palette, not an inversion of the light one. */
+/* Dark theme: same hues, surfaces lifted so layers stay legible. */
 :root[data-theme="dark"] {
-  --bg: oklch(0.18 0.012 var(--neutral-h));
-  --surface: oklch(0.22 0.014 var(--neutral-h));
-  --surface-2: oklch(0.27 0.016 var(--neutral-h));
-  --surface-hover: oklch(0.31 0.018 var(--neutral-h));
-  --text: oklch(0.94 0.008 var(--neutral-h));
-  --text-muted: oklch(0.74 0.016 var(--neutral-h));
-  --border: oklch(0.36 0.016 var(--neutral-h));
-  --border-strong: oklch(0.60 0.03 var(--neutral-h));
-  --accent: oklch(0.76 0.08 var(--accent-h));
-  --accent-hover: oklch(0.82 0.07 var(--accent-h));
-  --accent-contrast: oklch(0.20 0.03 var(--accent-h));
-  --peach: oklch(0.80 0.11 var(--peach-h));
-  --peach-soft: oklch(0.29 0.035 var(--peach-h));
-  --mint-soft: oklch(0.28 0.03 var(--accent-h));
-  --success: oklch(0.76 0.10 var(--accent-h));
-  --warning: oklch(0.80 0.11 var(--peach-h));
-  --danger: oklch(0.76 0.14 30);
-  --disabled-bg: oklch(0.27 0.016 var(--neutral-h));
+  --bg: oklch(0.19 0.012 var(--neutral-h));
+  --surface: oklch(0.24 0.014 var(--neutral-h));
+  --surface-2: oklch(0.29 0.016 var(--neutral-h));
+  --surface-hover: oklch(0.33 0.018 var(--neutral-h));
+  --text: oklch(0.93 0.008 var(--neutral-h));
+  --text-muted: oklch(0.72 0.016 var(--neutral-h));
+  --border: oklch(0.38 0.016 var(--neutral-h));
+  --border-strong: oklch(0.58 0.03 var(--neutral-h));
+  --accent: oklch(0.74 0.08 var(--accent-h));
+  --accent-hover: oklch(0.8 0.07 var(--accent-h));
+  --accent-contrast: oklch(0.18 0.03 var(--accent-h));
+  --accent-soft: oklch(0.3 0.04 var(--accent-h));
+  --clay: oklch(0.76 0.08 var(--clay-h));
+  --clay-soft: oklch(0.3 0.04 var(--clay-h));
+  --success: oklch(0.74 0.08 var(--accent-h));
+  --warning: oklch(0.78 0.08 var(--clay-h));
+  --danger: oklch(0.74 0.13 25);
+  --disabled-bg: oklch(0.29 0.016 var(--neutral-h));
   --disabled-text: oklch(0.58 0.02 var(--neutral-h));
-  --focus-ring: oklch(0.80 0.09 var(--accent-h));
-  --log-bg: oklch(0.15 0.012 var(--neutral-h));
-  --log-text: oklch(0.90 0.012 var(--neutral-h));
-  --log-muted: oklch(0.72 0.02 var(--neutral-h));
-  --log-ok: oklch(0.88 0.06 var(--accent-h));
-  --log-warn: oklch(0.88 0.08 var(--peach-h));
-  --log-err: oklch(0.88 0.08 30);
-  --overlay: oklch(0.10 0.01 var(--neutral-h) / 0.66);
+  --focus-ring: oklch(0.78 0.09 var(--accent-h));
+  --log-bg: oklch(0.16 0.012 var(--neutral-h));
+  --log-text: oklch(0.85 0.012 var(--neutral-h));
+  --log-muted: oklch(0.68 0.02 var(--neutral-h));
+  --log-ok: oklch(0.74 0.08 var(--accent-h));
+  --log-warn: oklch(0.76 0.08 var(--clay-h));
+  --log-err: oklch(0.74 0.12 25);
+  --overlay: oklch(0.1 0.01 var(--neutral-h) / 0.66);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: oklch(0.18 0.012 var(--neutral-h));
-    --surface: oklch(0.22 0.014 var(--neutral-h));
-    --surface-2: oklch(0.27 0.016 var(--neutral-h));
-    --surface-hover: oklch(0.31 0.018 var(--neutral-h));
-    --text: oklch(0.94 0.008 var(--neutral-h));
-    --text-muted: oklch(0.74 0.016 var(--neutral-h));
-    --border: oklch(0.36 0.016 var(--neutral-h));
-    --border-strong: oklch(0.60 0.03 var(--neutral-h));
-    --accent: oklch(0.76 0.08 var(--accent-h));
-    --accent-hover: oklch(0.82 0.07 var(--accent-h));
-    --accent-contrast: oklch(0.20 0.03 var(--accent-h));
-    --peach: oklch(0.80 0.11 var(--peach-h));
-    --peach-soft: oklch(0.29 0.035 var(--peach-h));
-    --mint-soft: oklch(0.28 0.03 var(--accent-h));
-    --success: oklch(0.76 0.10 var(--accent-h));
-    --warning: oklch(0.80 0.11 var(--peach-h));
-    --danger: oklch(0.76 0.14 30);
-    --disabled-bg: oklch(0.27 0.016 var(--neutral-h));
+    --bg: oklch(0.19 0.012 var(--neutral-h));
+    --surface: oklch(0.24 0.014 var(--neutral-h));
+    --surface-2: oklch(0.29 0.016 var(--neutral-h));
+    --surface-hover: oklch(0.33 0.018 var(--neutral-h));
+    --text: oklch(0.93 0.008 var(--neutral-h));
+    --text-muted: oklch(0.72 0.016 var(--neutral-h));
+    --border: oklch(0.38 0.016 var(--neutral-h));
+    --border-strong: oklch(0.58 0.03 var(--neutral-h));
+    --accent: oklch(0.74 0.08 var(--accent-h));
+    --accent-hover: oklch(0.8 0.07 var(--accent-h));
+    --accent-contrast: oklch(0.18 0.03 var(--accent-h));
+    --accent-soft: oklch(0.3 0.04 var(--accent-h));
+    --clay: oklch(0.76 0.08 var(--clay-h));
+    --clay-soft: oklch(0.3 0.04 var(--clay-h));
+    --success: oklch(0.74 0.08 var(--accent-h));
+    --warning: oklch(0.78 0.08 var(--clay-h));
+    --danger: oklch(0.74 0.13 25);
+    --disabled-bg: oklch(0.29 0.016 var(--neutral-h));
     --disabled-text: oklch(0.58 0.02 var(--neutral-h));
-    --focus-ring: oklch(0.80 0.09 var(--accent-h));
-    --log-bg: oklch(0.15 0.012 var(--neutral-h));
-    --log-text: oklch(0.90 0.012 var(--neutral-h));
-    --log-muted: oklch(0.72 0.02 var(--neutral-h));
-    --log-ok: oklch(0.88 0.06 var(--accent-h));
-    --log-warn: oklch(0.88 0.08 var(--peach-h));
-    --log-err: oklch(0.88 0.08 30);
-    --overlay: oklch(0.10 0.01 var(--neutral-h) / 0.66);
+    --focus-ring: oklch(0.78 0.09 var(--accent-h));
+    --log-bg: oklch(0.16 0.012 var(--neutral-h));
+    --log-text: oklch(0.85 0.012 var(--neutral-h));
+    --log-muted: oklch(0.68 0.02 var(--neutral-h));
+    --log-ok: oklch(0.74 0.08 var(--accent-h));
+    --log-warn: oklch(0.76 0.08 var(--clay-h));
+    --log-err: oklch(0.74 0.12 25);
+    --overlay: oklch(0.1 0.01 var(--neutral-h) / 0.66);
   }
 }
 

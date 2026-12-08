@@ -45,7 +45,7 @@
         }
     </script>
 
-    <meta name="theme-color" content="#f7faf9" />
+    <meta name="theme-color" content="#f5f9f6" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -101,109 +101,85 @@
     <div class="page">
         <main class="app" id="main">
             <header class="app-header">
-                <div class="brand-row">
+                <div class="brand">
                     <img class="brand-mark" src="assets/android-chrome-192x192.png" width="40" height="40" alt="" />
                     <div class="brand-copy">
-                        <h1 class="brand-title">Baozi Downloader <span class="version-tag">V4</span></h1>
-                        <p class="brand-subtitle">Unduh chapter Baozi dan TWManga tanpa watermark.</p>
+                        <h1 class="brand-title">Baozi Downloader<span class="version-tag">V4</span></h1>
+                        <p class="brand-sub">Unduh chapter Baozi &amp; TWManga tanpa watermark.</p>
                     </div>
+                </div>
+                <div class="header-tools">
+                    <span class="status-chip" id="engineTag">
+                        <span class="status-dot" aria-hidden="true"></span>
+                        <span id="engineTagText">OpenCV: memuat…</span>
+                    </span>
                     <button class="icon-btn" id="themeBtn" type="button" aria-label="Ganti tema terang atau gelap">
                         <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
                         <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
                     </button>
                 </div>
-                <div class="status-row">
-                    <span class="status-chip" id="engineTag">
-                        <span class="status-dot" aria-hidden="true"></span>
-                        <span id="engineTagText">OpenCV: memuat…</span>
-                    </span>
-                    <span class="status-note">Deteksi dan potong banner berjalan di browser.</span>
-                </div>
             </header>
 
-            <div class="workspace">
-                <section class="panel panel-form" aria-labelledby="formHeading">
-                    <div class="panel-head">
-                        <h2 class="panel-title" id="formHeading">Unduh chapter</h2>
-                        <span class="panel-step">Langkah 1</span>
-                    </div>
+            <form id="downloadForm" class="field" novalidate>
+                <label for="chapterUrl">URL chapter</label>
+                <div class="input-wrap">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" /><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></svg>
+                    <input id="chapterUrl" name="chapterUrl" type="url" inputmode="url" autocomplete="url" spellcheck="false"
+                        placeholder="https://twmanga.com/comic/chapter/…/0_409.html" aria-describedby="urlHint" />
+                </div>
+                <p class="hint" id="urlHint">Tempel URL chapter dari twmanga.com atau baozimh.com.</p>
 
-                    <form id="downloadForm" novalidate>
-                        <div class="field">
-                            <label for="chapterUrl">URL chapter</label>
-                            <div class="input-wrap">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" /><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></svg>
-                                <input id="chapterUrl" name="chapterUrl" type="url" inputmode="url" autocomplete="url" spellcheck="false"
-                                    placeholder="https://twmanga.com/comic/chapter/…/0_409.html"
-                                    aria-describedby="urlHint" />
-                            </div>
-                            <p class="hint" id="urlHint">Tempel URL chapter dari twmanga.com atau baozimh.com.</p>
-                        </div>
+                <div class="actions">
+                    <button class="btn btn-secondary" id="settingsBtn" type="button">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z" /></svg>Pengaturan
+                    </button>
+                    <button class="btn btn-secondary" id="resetBtn" type="button">
+                        <span class="reset-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10" /><path d="M3.5 15a9 9 0 1 0 2.1-9.4L1 10" /></svg></span>
+                        <span class="cancel-icon" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg></span>
+                        <span class="reset-label">Reset</span></button>
+                    <button class="btn btn-primary" id="downloadBtn" type="submit" disabled>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+                        <span class="btn-label">Unduh Chapter</span><span class="spinner" aria-hidden="true"></span></button>
+                </div>
+            </form>
 
-                        <div class="action-grid">
-                            <button class="btn btn-secondary" id="settingsBtn" type="button">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z" /></svg>Pengaturan
-                            </button>
-                            <button class="btn btn-secondary" id="resetBtn" type="button">
-                                <span class="reset-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10" /><path d="M3.5 15a9 9 0 1 0 2.1-9.4L1 10" /></svg></span>
-                                <span class="cancel-icon" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg></span>
-                                <span class="reset-label">Reset</span></button>
-                        </div>
-
-                        <button class="btn btn-primary" id="downloadBtn" type="submit" disabled>
-                            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
-                            <span class="btn-label">Unduh Chapter</span><span class="spinner" aria-hidden="true"></span></button>
-                    </form>
-
-                    <div class="progress-block">
-                        <div class="progress-head">
-                            <span id="phaseLabel">Progres</span>
-                            <span id="progressPct">0%</span>
-                        </div>
-                        <div class="progress-track" id="progressTrack" role="progressbar" aria-label="Progres unduhan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                            <div class="progress-fill" id="progressFill"></div>
-                        </div>
-                    </div>
-
-                    <section class="log-block" aria-labelledby="logHeading">
-                        <div class="log-head">
-                            <h3 id="logHeading">Riwayat proses</h3>
-                            <span class="log-badge">Sistem</span>
-                        </div>
-                        <div class="log-body" id="logBox" role="log" aria-live="polite">Memuat OpenCV…</div>
-                    </section>
-                </section>
-
-                <section class="panel panel-report" aria-labelledby="reportHeading">
-                    <div class="panel-head">
-                        <h2 class="panel-title" id="reportHeading">Laporan potongan</h2>
-                        <span class="count-badge" id="reportCount">0 halaman</span>
-                    </div>
-
-                    <div class="empty-state" id="reportEmpty">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="8" y1="13" x2="16" y2="13" /><line x1="8" y1="17" x2="13" y2="17" /></svg>
-                        <p>Belum ada hasil. Tempel URL chapter lalu jalankan unduhan; rincian potongan banner muncul di sini.</p>
-                    </div>
-
-                    <div class="report-content" id="reportWrap" hidden>
-                        <p class="report-summary" id="reportSummary" role="status" aria-live="polite"></p>
-                        <div class="report-tools" role="group" aria-label="Filter laporan">
-                            <button class="chip active" type="button" data-f="all" aria-pressed="true">Semua</button>
-                            <button class="chip" type="button" data-f="cut" aria-pressed="false">Potong</button>
-                            <button class="chip" type="button" data-f="keep" aria-pressed="false">Utuh</button>
-                            <button class="chip" type="button" data-f="fail" aria-pressed="false">Gagal</button>
-                            <label class="visually-hidden" for="reportSearch">Cari halaman</label>
-                            <input class="search-field" id="reportSearch" type="search" placeholder="Cari halaman…" autocomplete="off" />
-                        </div>
-                        <div class="report-list" id="reportList"></div>
-                    </div>
-                </section>
+            <div class="progress" id="progressBlock" hidden>
+                <div class="progress-head">
+                    <span id="phaseLabel">Progres</span>
+                    <span id="progressPct">0%</span>
+                </div>
+                <div class="progress-track" id="progressTrack" role="progressbar" aria-label="Progres unduhan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
             </div>
 
-            <footer class="app-footer">
-                <span class="footer-copy">&copy; 2026 Mochizhouuu</span>
-                <button class="text-link" id="reportLink" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" /><line x1="4" y1="22" x2="4" y2="15" /></svg>Laporkan masalah</button>
-            </footer>
+            <section class="report" aria-labelledby="reportHeading" hidden id="reportSection">
+                <div class="report-head">
+                    <h2 class="report-title" id="reportHeading">Hasil</h2>
+                    <span class="count-badge" id="reportCount">0 halaman</span>
+                </div>
+                <div class="report-content" id="reportWrap">
+                    <p class="report-summary" id="reportSummary" role="status" aria-live="polite"></p>
+                    <div class="report-tools" role="group" aria-label="Filter hasil">
+                        <button class="chip active" type="button" data-f="all" aria-pressed="true">Semua</button>
+                        <button class="chip" type="button" data-f="cut" aria-pressed="false">Potong</button>
+                        <button class="chip" type="button" data-f="keep" aria-pressed="false">Utuh</button>
+                        <button class="chip" type="button" data-f="fail" aria-pressed="false">Gagal</button>
+                        <label class="visually-hidden" for="reportSearch">Cari halaman</label>
+                        <input class="search-field" id="reportSearch" type="search" placeholder="Cari halaman…" autocomplete="off" />
+                    </div>
+                    <div class="report-list" id="reportList"></div>
+                </div>
+            </section>
+
+            <section class="log" aria-labelledby="logHeading">
+                <div class="log-head">
+                    <h3 id="logHeading">Riwayat proses</h3>
+                </div>
+                <div class="log-body" id="logBox" role="log" aria-live="polite">Memuat OpenCV…</div>
+            </section>
+
+            <button class="foot-link" id="reportLink" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" /><line x1="4" y1="22" x2="4" y2="15" /></svg>Laporkan masalah</button>
         </main>
     </div>
 

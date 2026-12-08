@@ -25,6 +25,12 @@
     var IMAGE_FETCH_DELAY_MS = 120;
     var MAX_ATTEMPTS = 3;
     var APP_REFERER = 'https://appgb.baozimh.com/';
+    // Hard floor for a real chapter page. Anything smaller (cover, logo,
+    // thumbnail, 1x1 placeholder) is dropped before we even fetch it, so
+    // small junk from the CDN never reaches the ZIP.
+    var MIN_IMAGE_WIDTH = 300;
+    var MIN_IMAGE_HEIGHT = 400;
+    var MAX_ASPECT_RATIO = 8;
 
     // Rotation check (2026-12): baozimh.com is the trusted core domain;
     // bzmgapp.com is kept as a fallback because its TLS certificate has
@@ -41,7 +47,7 @@
     // Baozi rotates image hosts, so accept any subdomain of its trusted
     // registrable domains instead of a single frozen hostname.
     var IMAGE_HOST_SUFFIXES = ['baozimh.com', 'baozicdn.com', 'bzcdn.net'];
-    var THEME_COLOR = { light: '#f7faf9', dark: '#1d2826' };
+    var THEME_COLOR = { light: '#f5f9f6', dark: '#1c2420' };
 
     // ============================================================
     // STATE + DOM
@@ -72,8 +78,9 @@
     var engineTag = $('engineTag');
     var engineTagText = $('engineTagText');
     var themeBtn = $('themeBtn');
+    var progressBlock = $('progressBlock');
+    var reportSection = $('reportSection');
     var reportWrap = $('reportWrap');
-    var reportEmpty = $('reportEmpty');
     var reportCount = $('reportCount');
     var reportSummary = $('reportSummary');
     var reportList = $('reportList');
@@ -181,12 +188,16 @@
         logBox.appendChild(document.createElement('br'));
         logBox.scrollTop = logBox.scrollHeight;
     }
+    // The progress bar only exists while a download is actually running.
     function setProgress(pct, phase) {
         var value = Math.max(0, Math.min(100, pct));
         progressFill.style.width = value + '%';
         progressPct.textContent = Math.round(value) + '%';
         progressTrack.setAttribute('aria-valuenow', String(Math.round(value)));
         if (phase) phaseLabel.textContent = phase;
+    }
+    function showProgress(visible) {
+        progressBlock.hidden = !visible;
     }
     function updateDownloadBtn() {
         downloadBtn.disabled = !(bannerReady && navigator.onLine && !isProcessing);
@@ -755,6 +766,19 @@
         var match = segment.match(/(\d+)/);
         return match ? parseInt(match[1], 10) : Infinity;
     }
+    // Does a candidate look like a real chapter page rather than a cover,
+    // logo, thumbnail, or placeholder? We read the declared dimensions
+    // (data-w / data-h on the app's <img>) when present, otherwise we fall
+    // back to the URL path and drop the obviously-small stuff.
+    function looksLikeChapterImage(img, u) {
+        if (/(thumb|icon|avatar|logo|sponsor|watermark|advert|banner|cover)/i.test(u)) return false;
+        var dw = parseInt(img.getAttribute('data-w') || '', 10);
+        var dh = parseInt(img.getAttribute('data-h') || '', 10);
+        if (Number.isFinite(dw) && dw > 0 && dw < MIN_IMAGE_WIDTH) return false;
+        if (Number.isFinite(dh) && dh > 0 && dh < MIN_IMAGE_HEIGHT) return false;
+        if (Number.isFinite(dw) && Number.isFinite(dh) && dw > 0 && dh > 0 && Math.max(dw, dh) / Math.min(dw, dh) > MAX_ASPECT_RATIO) return false;
+        return true;
+    }
     function extractImageUrlsFromHtml(html, baseUrl) {
         var doc = new DOMParser().parseFromString(html, 'text/html');
         var found = [];
@@ -765,7 +789,7 @@
             try { u = new URL(src, baseUrl).href; } catch (e) { return; }
             u = convertImageUrl(u);
             if (!isAllowedImageUrl(u)) return;
-            if (/(thumb|icon|avatar|logo|sponsor|watermark|advert)/i.test(u)) return;
+            if (!looksLikeChapterImage(img, u)) return;
             var indexAttr = img.getAttribute('data-index');
             found.push({ url: u, index: indexAttr === null ? NaN : Number(indexAttr), order: found.length });
         });
@@ -774,7 +798,9 @@
             var matches = html.match(regex) || [];
             matches.forEach(function (m, i) {
                 var u = convertImageUrl(m);
-                if (isAllowedImageUrl(u)) found.push({ url: u, index: NaN, order: i });
+                if (isAllowedImageUrl(u) && !/(thumb|icon|avatar|logo|sponsor|watermark|advert|banner|cover)/i.test(u)) {
+                    found.push({ url: u, index: NaN, order: i });
+                }
             });
         }
         var seen = Object.create(null);
@@ -791,6 +817,16 @@
             return a.order - b.order;
         });
         return unique.map(function (item) { return item.url; });
+    }
+    // Second safety net: even after URL-level filtering, a page can still be
+    // tiny (a placeholder that slipped through). Decode and drop small images
+    // here, so nothing undersized ever reaches the ZIP.
+    function isAcceptableImage(img) {
+        if (img.naturalWidth < MIN_IMAGE_WIDTH) return false;
+        if (img.naturalHeight < MIN_IMAGE_HEIGHT) return false;
+        var ar = Math.max(img.naturalWidth, img.naturalHeight) / Math.max(1, Math.min(img.naturalWidth, img.naturalHeight));
+        if (ar > MAX_ASPECT_RATIO) return false;
+        return true;
     }
 
     async function isAvifBlob(blob) {
@@ -911,14 +947,13 @@
     function renderReport() {
         var rows = results.filter(Boolean);
         if (rows.length === 0) {
-            reportWrap.hidden = true;
-            reportEmpty.hidden = false;
+            reportSection.hidden = true;
             reportCount.textContent = '0 halaman';
             reportList.replaceChildren();
             return;
         }
+        reportSection.hidden = false;
         reportWrap.hidden = false;
-        reportEmpty.hidden = true;
         reportCount.textContent = rows.length + ' halaman';
         var counts = { total: rows.length, top: 0, bottom: 0, keep: 0, skip: 0, fail: 0 };
         rows.forEach(function (r) { if (counts[r.status] !== undefined) counts[r.status]++; });
@@ -1019,6 +1054,12 @@
                 filename = pageName(i, ext);
                 var img = await decodeImage(raw.blob);
                 var w = img.naturalWidth, h = img.naturalHeight;
+                if (!isAcceptableImage(img)) {
+                    counters.skip++;
+                    log('   skip gambar kecil (' + w + '×' + h + ') — bukan halaman chapter', 'warn');
+                    results[i] = { idx: i, name: filename, w: w, h: h, origSize: raw.blob.size || 0, finalSize: 0, status: 'skip', note: 'ukuran ' + w + '×' + h };
+                    return;
+                }
                 var top = checkBannerRegion(img, 'top');
                 var bottom = checkBannerRegion(img, 'bottom');
                 var base = { idx: i, name: filename, w: w, h: h, origSize: raw.blob.size || 0, topScore: top.score, bottomScore: bottom.score };
@@ -1102,6 +1143,7 @@
         downloadBtn.classList.add('loading');
         setResetButtonLabel(true);
         logBox.textContent = '';
+        showProgress(true);
         setProgress(2, 'Menghubungi proxy…');
         urlInput.disabled = true;
 
@@ -1112,6 +1154,7 @@
             downloadBtn.classList.remove('loading');
             downloadBtn.removeAttribute('aria-busy');
             setResetButtonLabel(false);
+            showProgress(false);
             urlInput.disabled = false;
             updateDownloadBtn();
             return;
@@ -1160,6 +1203,7 @@
         urlInput.value = '';
         results = [];
         renderReport();
+        showProgress(false);
         setProgress(0, 'Progres');
         logBox.textContent = 'Siap. Tempel URL chapter lalu pilih Unduh Chapter.';
         downloadBtn.classList.remove('loading');
