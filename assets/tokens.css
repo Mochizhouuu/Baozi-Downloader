@@ -1,0 +1,184 @@
+/*
+ * Baozi Downloader design tokens — pastel mint + peach.
+ *
+ * Only token values live here. Components must use var(--token) and never
+ * write a color literal. Run from the mochiskill folder:
+ *   python3 scripts/contrast_check.py --tokens /public/baozi/assets/tokens.css
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Mint is the brand hue. Neutrals are tinted toward it so every surface
+     belongs to the same family; peach is the secondary/status hue. */
+  --accent-h: 165;
+  --peach-h: 45;
+  --neutral-h: var(--accent-h);
+
+  /* Light theme: pale mint paper, mint ink, peach for status and warnings. */
+  --bg: oklch(0.985 0.004 var(--neutral-h));
+  --surface: oklch(0.96 0.008 var(--neutral-h));
+  --surface-2: oklch(0.93 0.012 var(--neutral-h));
+  --surface-hover: oklch(0.91 0.014 var(--neutral-h));
+  --text: oklch(0.21 0.014 var(--neutral-h));
+  --text-muted: oklch(0.45 0.018 var(--neutral-h));
+  --border: oklch(0.87 0.012 var(--neutral-h));
+  --border-strong: oklch(0.60 0.03 var(--neutral-h));
+  --accent: oklch(0.52 0.10 var(--accent-h));
+  --accent-hover: oklch(0.44 0.09 var(--accent-h));
+  --accent-contrast: oklch(0.99 0.003 var(--accent-h));
+  --peach: oklch(0.52 0.11 var(--peach-h));
+  --peach-soft: oklch(0.95 0.035 var(--peach-h));
+  --mint-soft: oklch(0.95 0.03 var(--accent-h));
+  --success: oklch(0.50 0.10 var(--accent-h));
+  --warning: oklch(0.52 0.11 var(--peach-h));
+  --danger: oklch(0.52 0.16 30);
+  --disabled-bg: oklch(0.93 0.01 var(--neutral-h));
+  --disabled-text: oklch(0.58 0.015 var(--neutral-h));
+  --focus-ring: oklch(0.50 0.12 var(--accent-h));
+  --log-bg: oklch(0.27 0.02 var(--neutral-h));
+  --log-text: oklch(0.94 0.008 var(--neutral-h));
+  --log-muted: oklch(0.78 0.02 var(--neutral-h));
+  --log-ok: oklch(0.88 0.06 var(--accent-h));
+  --log-warn: oklch(0.88 0.08 var(--peach-h));
+  --log-err: oklch(0.88 0.08 30);
+  --overlay: oklch(0.21 0.02 var(--neutral-h) / 0.5);
+
+  /* Spacing: 4px base grid. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+
+  /* Two families only: friendly geometric for UI, mono for URLs and logs. */
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --step--1: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
+  --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
+  --step-1: clamp(1.2rem, 1.12rem + 0.4vw, 1.375rem);
+  --step-2: clamp(1.44rem, 1.3rem + 0.7vw, 1.75rem);
+  --step-3: clamp(1.73rem, 1.5rem + 1.1vw, 2.25rem);
+  --step-4: clamp(2.07rem, 1.7rem + 1.8vw, 3rem);
+  --leading-body: 1.6;
+  --leading-heading: 1.2;
+
+  /* One radius family, two shadows for floating layers only. */
+  --radius-1: 0.25rem;
+  --radius-2: 0.5rem;
+  --radius-pill: 999px; /* badges and status dots only */
+  --control-h: 2.75rem;
+  --control-pad-x: 1rem;
+  --radius-control: var(--radius-2);
+  --icon-size: 1.25rem;
+  --icon-gap: 0.5rem;
+  --shadow-1: 0 1px 2px oklch(0.2 0.02 var(--neutral-h) / 0.08);
+  --shadow-2: 0 4px 16px oklch(0.2 0.02 var(--neutral-h) / 0.12);
+
+  --measure: 68ch;
+  --container: 64rem;
+  --tap: var(--control-h);
+
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-1: 120ms;
+  --dur-2: 220ms;
+}
+
+/* Dark theme: a deliberate palette, not an inversion of the light one. */
+:root[data-theme="dark"] {
+  --bg: oklch(0.18 0.012 var(--neutral-h));
+  --surface: oklch(0.22 0.014 var(--neutral-h));
+  --surface-2: oklch(0.27 0.016 var(--neutral-h));
+  --surface-hover: oklch(0.31 0.018 var(--neutral-h));
+  --text: oklch(0.94 0.008 var(--neutral-h));
+  --text-muted: oklch(0.74 0.016 var(--neutral-h));
+  --border: oklch(0.36 0.016 var(--neutral-h));
+  --border-strong: oklch(0.60 0.03 var(--neutral-h));
+  --accent: oklch(0.76 0.08 var(--accent-h));
+  --accent-hover: oklch(0.82 0.07 var(--accent-h));
+  --accent-contrast: oklch(0.20 0.03 var(--accent-h));
+  --peach: oklch(0.80 0.11 var(--peach-h));
+  --peach-soft: oklch(0.29 0.035 var(--peach-h));
+  --mint-soft: oklch(0.28 0.03 var(--accent-h));
+  --success: oklch(0.76 0.10 var(--accent-h));
+  --warning: oklch(0.80 0.11 var(--peach-h));
+  --danger: oklch(0.76 0.14 30);
+  --disabled-bg: oklch(0.27 0.016 var(--neutral-h));
+  --disabled-text: oklch(0.58 0.02 var(--neutral-h));
+  --focus-ring: oklch(0.80 0.09 var(--accent-h));
+  --log-bg: oklch(0.15 0.012 var(--neutral-h));
+  --log-text: oklch(0.90 0.012 var(--neutral-h));
+  --log-muted: oklch(0.72 0.02 var(--neutral-h));
+  --log-ok: oklch(0.88 0.06 var(--accent-h));
+  --log-warn: oklch(0.88 0.08 var(--peach-h));
+  --log-err: oklch(0.88 0.08 30);
+  --overlay: oklch(0.10 0.01 var(--neutral-h) / 0.66);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: oklch(0.18 0.012 var(--neutral-h));
+    --surface: oklch(0.22 0.014 var(--neutral-h));
+    --surface-2: oklch(0.27 0.016 var(--neutral-h));
+    --surface-hover: oklch(0.31 0.018 var(--neutral-h));
+    --text: oklch(0.94 0.008 var(--neutral-h));
+    --text-muted: oklch(0.74 0.016 var(--neutral-h));
+    --border: oklch(0.36 0.016 var(--neutral-h));
+    --border-strong: oklch(0.60 0.03 var(--neutral-h));
+    --accent: oklch(0.76 0.08 var(--accent-h));
+    --accent-hover: oklch(0.82 0.07 var(--accent-h));
+    --accent-contrast: oklch(0.20 0.03 var(--accent-h));
+    --peach: oklch(0.80 0.11 var(--peach-h));
+    --peach-soft: oklch(0.29 0.035 var(--peach-h));
+    --mint-soft: oklch(0.28 0.03 var(--accent-h));
+    --success: oklch(0.76 0.10 var(--accent-h));
+    --warning: oklch(0.80 0.11 var(--peach-h));
+    --danger: oklch(0.76 0.14 30);
+    --disabled-bg: oklch(0.27 0.016 var(--neutral-h));
+    --disabled-text: oklch(0.58 0.02 var(--neutral-h));
+    --focus-ring: oklch(0.80 0.09 var(--accent-h));
+    --log-bg: oklch(0.15 0.012 var(--neutral-h));
+    --log-text: oklch(0.90 0.012 var(--neutral-h));
+    --log-muted: oklch(0.72 0.02 var(--neutral-h));
+    --log-ok: oklch(0.88 0.06 var(--accent-h));
+    --log-warn: oklch(0.88 0.08 var(--peach-h));
+    --log-err: oklch(0.88 0.08 30);
+    --overlay: oklch(0.10 0.01 var(--neutral-h) / 0.66);
+  }
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--step-0);
+  line-height: var(--leading-body);
+  -webkit-font-smoothing: antialiased;
+}
+img, svg { max-width: 100%; }
+h1, h2, h3 { text-wrap: balance; line-height: var(--leading-heading); }
+p { text-wrap: pretty; }
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+::selection { background: var(--accent); color: var(--accent-contrast); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
