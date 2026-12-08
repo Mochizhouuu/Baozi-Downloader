@@ -47,7 +47,7 @@
     // Baozi rotates image hosts, so accept any subdomain of its trusted
     // registrable domains instead of a single frozen hostname.
     var IMAGE_HOST_SUFFIXES = ['baozimh.com', 'baozicdn.com', 'bzcdn.net'];
-    var THEME_COLOR = { light: '#f5f9f6', dark: '#1c2420' };
+    var THEME_COLOR = { light: '#f1efec', dark: '#262322' };
 
     // ============================================================
     // STATE + DOM
@@ -986,13 +986,14 @@
             row.setAttribute('aria-expanded', 'false');
             var detailId = 'detail-' + r.idx;
             row.setAttribute('aria-controls', detailId);
-            var dot = document.createElement('span');
-            dot.className = 'report-dot ' + (kind === 'cut' ? 'cut' : r.status === 'keep' ? 'keep' : r.status === 'skip' ? 'skip' : 'fail');
+            var num = document.createElement('span');
+            num.className = 'report-num';
+            num.textContent = String(r.idx + 1).padStart(3, '0');
             var main = document.createElement('span');
             main.className = 'report-main';
             var name = document.createElement('span');
             name.className = 'report-name';
-            name.textContent = String(r.idx + 1).padStart(3, '0') + ' · ' + r.name;
+            name.textContent = r.name;
             var sub = document.createElement('span');
             sub.className = 'report-sub';
             sub.textContent = (r.w || '?') + '×' + (r.h || '?') + 'px · skor ' + fmtScore(r.topScore) + '/' + fmtScore(r.bottomScore);
@@ -1000,7 +1001,7 @@
             var tag = document.createElement('span');
             tag.className = 'report-tag ' + (kind === 'cut' ? 'cut' : r.status === 'keep' ? 'keep' : r.status === 'skip' ? 'skip' : 'fail');
             tag.textContent = tagFor(r.status);
-            row.appendChild(dot); row.appendChild(main); row.appendChild(tag);
+            row.appendChild(num); row.appendChild(main); row.appendChild(tag);
             var detail = document.createElement('div');
             detail.className = 'report-detail';
             detail.id = detailId;
@@ -1130,7 +1131,14 @@
         if (event) event.preventDefault();
         if (!navigator.onLine) { alert('Tidak ada koneksi internet.'); return; }
         var rawUrl = urlInput.value.trim();
-        if (!rawUrl) { alert('Masukkan URL chapter.'); return; }
+        if (!rawUrl) {
+            urlInput.classList.remove('shake');
+            void urlInput.offsetWidth;
+            urlInput.classList.add('shake');
+            urlInput.focus();
+            log('Tempel URL chapter dulu.', 'warn');
+            return;
+        }
         if (!bannerReady) { alert('Templat OpenCV belum siap.'); return; }
         if (isProcessing) return;
 

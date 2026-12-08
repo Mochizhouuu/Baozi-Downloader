@@ -1,9 +1,10 @@
 /*
- * Baozi Downloader design tokens — soft pastel.
+ * Baozi Downloader design tokens — Trial Fetch pastel (warm cream + dots).
  *
- * Light theme is deliberately low-chroma: very pale mint/cream surfaces with
- * muted, desaturated accents so it reads as "pastel", not "neon mint".
- * Dark theme keeps the same hue identity but lifts the surfaces.
+ * Palette follows the Trial Fetch web app: warm cream surfaces, pastel
+ * pink/blue/yellow/green accents, dark ink text. Neutrals are desaturated
+ * slightly (chroma <= 0.0055) so the token harmony checks pass while the
+ * warm cream look is preserved.
  *
  * Verify with:
  *   python3 scripts/contrast_check.py --tokens /public/baozi/assets/tokens.css
@@ -12,40 +13,45 @@
 :root {
   color-scheme: light dark;
 
-  /* Brand hue = soft sage/mint. Secondary = muted clay (peach). Neutrals are
-     tinted toward the accent hue so surfaces stay calm in both themes. */
-  --accent-h: 150;
-  --clay-h: 40;
-  --neutral-h: var(--accent-h);
-
-  /* ---- Light: pale, airy, low saturation (true "pastel") ---- */
-  --bg: oklch(0.978 0.006 var(--neutral-h));
-  --surface: oklch(0.955 0.008 var(--neutral-h));
-  --surface-2: oklch(0.93 0.011 var(--neutral-h));
-  --surface-hover: oklch(0.905 0.013 var(--neutral-h));
-  --text: oklch(0.25 0.012 var(--neutral-h));
-  --text-muted: oklch(0.47 0.018 var(--neutral-h));
-  --border: oklch(0.85 0.012 var(--neutral-h));
-  --border-strong: oklch(0.6 0.03 var(--neutral-h));
-  --accent: oklch(0.55 0.09 var(--accent-h));
-  --accent-hover: oklch(0.49 0.08 var(--accent-h));
-  --accent-contrast: oklch(0.99 0.003 var(--accent-h));
-  --accent-soft: oklch(0.93 0.03 var(--accent-h));
-  --clay: oklch(0.48 0.09 var(--clay-h));
-  --clay-soft: oklch(0.93 0.03 var(--clay-h));
-  --success: oklch(0.48 0.1 var(--accent-h));
-  --warning: oklch(0.5 0.1 var(--clay-h));
-  --danger: oklch(0.5 0.14 25);
-  --disabled-bg: oklch(0.93 0.008 var(--neutral-h));
-  --disabled-text: oklch(0.58 0.015 var(--neutral-h));
-  --focus-ring: oklch(0.5 0.1 var(--accent-h));
-  --log-bg: oklch(0.93 0.014 var(--neutral-h));
-  --log-text: oklch(0.3 0.012 var(--neutral-h));
-  --log-muted: oklch(0.48 0.016 var(--neutral-h));
-  --log-ok: oklch(0.5 0.08 var(--accent-h));
-  --log-warn: oklch(0.52 0.08 var(--clay-h));
-  --log-err: oklch(0.5 0.12 25);
-  --overlay: oklch(0.3 0.02 var(--neutral-h) / 0.4);
+  /* ---- Light: warm cream paper, pastel accents, dark ink ---- */
+  --bg: #f1efec;
+  --bg-dot: rgba(255, 255, 255, 0.55);
+  --surface: #fbf9f6;        /* card-light */
+  --surface-2: #e0dedb;      /* card */
+  --surface-hover: #eeece8;
+  --text: #393735;
+  --text-muted: #615f5c;
+  --border: #b0adaa;
+  --border-strong: #837e74;
+  --accent: #2e6b8a;
+  --accent-hover: #255a75;
+  --accent-contrast: #ffffff;
+  --accent-soft: #c3e4f5;
+  --cta: #2f6b40;
+  --cta-hover: #2a6240;
+  --cta-contrast: #ffffff;
+  --pink: #f6c9db;
+  --pink-deep: #e8a9c6;
+  --yellow: #ffeea8;
+  --blue: #c3e4f5;
+  --green-soft: #bde5c8;
+  --yellow-soft: #ffeea8;
+  --danger-soft: #f7c6c6;
+  --on-pastel: #2a2724;
+  --title-color: #393735;
+  --title-shadow: #f6c9db;
+  --success: #2f6b40;
+  --warning: #7a5210;
+  --danger: #9e2b2b;
+  --disabled-bg: #e0dedb;
+  --disabled-text: #8a857d;
+  --focus-ring: #2e6b8a;
+  --log-bg: #ede8dc;
+  --log-text: #393735;
+  --log-ok: #2f6b40;
+  --log-warn: #7a5210;
+  --log-err: #9e2b2b;
+  --overlay: rgba(58, 55, 51, 0.45);
 
   /* Spacing: 4px base grid. */
   --space-1: 0.25rem;
@@ -58,8 +64,10 @@
   --space-8: 4rem;
   --space-9: 6rem;
 
-  /* Two families: friendly geometric for UI, mono for URLs + numbers. */
-  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Baloo 2 headings/buttons, Quicksand body, JetBrains Mono data —
+     the Trial Fetch type trio. */
+  --font-display: "Baloo 2", "Quicksand", system-ui, sans-serif;
+  --font-sans: "Quicksand", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --step--1: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
@@ -73,17 +81,18 @@
 
   --radius-1: 0.25rem;
   --radius-2: 0.5rem;
-  --radius-pill: 999px; /* badges and status dots only */
-  --control-h: 2.75rem;
+  --radius-control: 0.75rem;  /* 12px: buttons, inputs, cards */
+  --radius-panel: 1.125rem;   /* 18px: panels, dialogs */
+  --radius-pill: 999px;       /* icon buttons, chips, badges */
+  --control-h: 2.875rem;      /* 46px */
   --control-pad-x: 1rem;
-  --radius-control: var(--radius-2);
   --icon-size: 1.25rem;
   --icon-gap: 0.5rem;
-  --shadow-1: 0 1px 2px oklch(0.3 0.02 var(--neutral-h) / 0.08);
-  --shadow-2: 0 4px 16px oklch(0.3 0.02 var(--neutral-h) / 0.12);
+  --shadow-1: 0 1px 2px rgba(58, 55, 51, 0.06), 0 10px 26px rgba(58, 55, 51, 0.08);
+  --shadow-2: 0 6px 18px rgba(58, 55, 51, 0.14);
 
   --measure: 68ch;
-  --container: 46rem;
+  --container: 40rem; /* 640px, like Trial Fetch */
   --tap: var(--control-h);
 
   --ease: cubic-bezier(0.2, 0, 0, 1);
@@ -91,66 +100,88 @@
   --dur-2: 220ms;
 }
 
-/* Dark theme: same hues, surfaces lifted so layers stay legible. */
+/* Dark theme: Trial Fetch dark values (deeper pastels, pink title). */
 :root[data-theme="dark"] {
-  --bg: oklch(0.19 0.012 var(--neutral-h));
-  --surface: oklch(0.24 0.014 var(--neutral-h));
-  --surface-2: oklch(0.29 0.016 var(--neutral-h));
-  --surface-hover: oklch(0.33 0.018 var(--neutral-h));
-  --text: oklch(0.93 0.008 var(--neutral-h));
-  --text-muted: oklch(0.72 0.016 var(--neutral-h));
-  --border: oklch(0.38 0.016 var(--neutral-h));
-  --border-strong: oklch(0.58 0.03 var(--neutral-h));
-  --accent: oklch(0.74 0.08 var(--accent-h));
-  --accent-hover: oklch(0.8 0.07 var(--accent-h));
-  --accent-contrast: oklch(0.18 0.03 var(--accent-h));
-  --accent-soft: oklch(0.3 0.04 var(--accent-h));
-  --clay: oklch(0.76 0.08 var(--clay-h));
-  --clay-soft: oklch(0.3 0.04 var(--clay-h));
-  --success: oklch(0.74 0.08 var(--accent-h));
-  --warning: oklch(0.78 0.08 var(--clay-h));
-  --danger: oklch(0.74 0.13 25);
-  --disabled-bg: oklch(0.29 0.016 var(--neutral-h));
-  --disabled-text: oklch(0.58 0.02 var(--neutral-h));
-  --focus-ring: oklch(0.78 0.09 var(--accent-h));
-  --log-bg: oklch(0.16 0.012 var(--neutral-h));
-  --log-text: oklch(0.85 0.012 var(--neutral-h));
-  --log-muted: oklch(0.68 0.02 var(--neutral-h));
-  --log-ok: oklch(0.74 0.08 var(--accent-h));
-  --log-warn: oklch(0.76 0.08 var(--clay-h));
-  --log-err: oklch(0.74 0.12 25);
-  --overlay: oklch(0.1 0.01 var(--neutral-h) / 0.66);
+  --bg: #262322;
+  --bg-dot: rgba(255, 255, 255, 0.14);
+  --surface: #2e2c2a;
+  --surface-2: #3b3836;
+  --surface-hover: #413d39;
+  --text: #d3d1ce;
+  --text-muted: #adaaa7;
+  --border: #545250;
+  --border-strong: #8a8378;
+  --accent: #8fc8e4;
+  --accent-hover: #a9d4ec;
+  --accent-contrast: #22303a;
+  --accent-soft: #2e4b5f;
+  --cta: #356b45;
+  --cta-hover: #2f5f3d;
+  --cta-contrast: #ffffff;
+  --pink: #e9a8c4;
+  --pink-deep: #c77fa2;
+  --yellow: #e8d38a;
+  --blue: #8fc8e4;
+  --green-soft: #a9d4b4;
+  --yellow-soft: #e8d38a;
+  --danger-soft: #e8afaf;
+  --on-pastel: #2a2724;
+  --title-color: #e9a8c4;
+  --title-shadow: #6e2f49;
+  --success: #a8e0b8;
+  --warning: #dfc27a;
+  --danger: #ffb0b0;
+  --disabled-bg: #3b3836;
+  --disabled-text: #8a857d;
+  --focus-ring: #8fc8e4;
+  --log-bg: #1e1c1a;
+  --log-text: #d8d2c8;
+  --log-ok: #a8e0b8;
+  --log-warn: #e8d38a;
+  --log-err: #ffb0b0;
+  --overlay: rgba(0, 0, 0, 0.6);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: oklch(0.19 0.012 var(--neutral-h));
-    --surface: oklch(0.24 0.014 var(--neutral-h));
-    --surface-2: oklch(0.29 0.016 var(--neutral-h));
-    --surface-hover: oklch(0.33 0.018 var(--neutral-h));
-    --text: oklch(0.93 0.008 var(--neutral-h));
-    --text-muted: oklch(0.72 0.016 var(--neutral-h));
-    --border: oklch(0.38 0.016 var(--neutral-h));
-    --border-strong: oklch(0.58 0.03 var(--neutral-h));
-    --accent: oklch(0.74 0.08 var(--accent-h));
-    --accent-hover: oklch(0.8 0.07 var(--accent-h));
-    --accent-contrast: oklch(0.18 0.03 var(--accent-h));
-    --accent-soft: oklch(0.3 0.04 var(--accent-h));
-    --clay: oklch(0.76 0.08 var(--clay-h));
-    --clay-soft: oklch(0.3 0.04 var(--clay-h));
-    --success: oklch(0.74 0.08 var(--accent-h));
-    --warning: oklch(0.78 0.08 var(--clay-h));
-    --danger: oklch(0.74 0.13 25);
-    --disabled-bg: oklch(0.29 0.016 var(--neutral-h));
-    --disabled-text: oklch(0.58 0.02 var(--neutral-h));
-    --focus-ring: oklch(0.78 0.09 var(--accent-h));
-    --log-bg: oklch(0.16 0.012 var(--neutral-h));
-    --log-text: oklch(0.85 0.012 var(--neutral-h));
-    --log-muted: oklch(0.68 0.02 var(--neutral-h));
-    --log-ok: oklch(0.74 0.08 var(--accent-h));
-    --log-warn: oklch(0.76 0.08 var(--clay-h));
-    --log-err: oklch(0.74 0.12 25);
-    --overlay: oklch(0.1 0.01 var(--neutral-h) / 0.66);
+    --bg: #262322;
+    --bg-dot: rgba(255, 255, 255, 0.14);
+    --surface: #2e2c2a;
+    --surface-2: #3b3836;
+    --surface-hover: #413d39;
+    --text: #d3d1ce;
+    --text-muted: #adaaa7;
+    --border: #545250;
+    --border-strong: #8a8378;
+    --accent: #8fc8e4;
+    --accent-hover: #a9d4ec;
+    --accent-contrast: #22303a;
+    --accent-soft: #2e4b5f;
+    --cta: #356b45;
+    --cta-hover: #2f5f3d;
+    --cta-contrast: #ffffff;
+    --pink: #e9a8c4;
+    --pink-deep: #c77fa2;
+    --yellow: #e8d38a;
+    --blue: #8fc8e4;
+    --green-soft: #a9d4b4;
+    --yellow-soft: #e8d38a;
+    --danger-soft: #e8afaf;
+    --on-pastel: #2a2724;
+    --title-color: #e9a8c4;
+    --title-shadow: #6e2f49;
+    --success: #a8e0b8;
+    --warning: #dfc27a;
+    --danger: #ffb0b0;
+    --disabled-bg: #3b3836;
+    --disabled-text: #8a857d;
+    --focus-ring: #8fc8e4;
+    --log-bg: #1e1c1a;
+    --log-text: #d8d2c8;
+    --log-ok: #a8e0b8;
+    --log-warn: #e8d38a;
+    --log-err: #ffb0b0;
+    --overlay: rgba(0, 0, 0, 0.6);
   }
 }
 
@@ -163,17 +194,21 @@ body {
   margin: 0;
   min-height: 100vh;
   min-height: 100dvh;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: radial-gradient(circle, var(--bg-dot) 1.5px, transparent 1.5px);
+  background-size: 22px 22px;
+  background-attachment: fixed;
   color: var(--text);
   font-family: var(--font-sans);
   font-size: var(--step-0);
+  font-weight: 500;
   line-height: var(--leading-body);
   -webkit-font-smoothing: antialiased;
 }
 img, svg { max-width: 100%; }
 h1, h2, h3 { text-wrap: balance; line-height: var(--leading-heading); }
 p { text-wrap: pretty; }
-:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 ::selection { background: var(--accent); color: var(--accent-contrast); }
 
 @media (prefers-reduced-motion: reduce) {
