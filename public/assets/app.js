@@ -1,4 +1,4 @@
-/* Baozi Downloader V4 — client logic.
+/* Baozi Downloader V5 — client logic.
  * Raw chapter images are fetched through the Cloudflare proxy with browser-style
  * headers and a separate referer; app credentials are never sent to image CDNs.
  * Banner templates, detection and cropping stay in the browser.
