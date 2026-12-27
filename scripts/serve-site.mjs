@@ -98,7 +98,7 @@ export function createStaticServer(options = {}) {
             return;
         }
         const headers = {};
-        for (const [name, value] of headersForPath(blocks, pathname)) headers[name] = value;
+        for (const { name, value } of headersForPath(blocks, pathname)) headers[name] = value;
         headers['Content-Type'] = MIME_TYPES[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
         headers['Content-Length'] = String(statSync(filePath).size);
         res.writeHead(200, headers);

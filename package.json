@@ -5,11 +5,17 @@
   "type": "module",
   "description": "Browser-side Baozi/TWManga chapter downloader with OpenCV banner removal",
   "scripts": {
-    "test": "node --test tests/*.test.mjs"
+    "serve": "node scripts/serve-site.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:e2e": "playwright test",
+    "test:all": "npm test && npm run test:e2e"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "jsdom": "^31.3.0",
     "jszip": "3.10.1"
+  },
+  "engines": {
+    "node": ">=22.22.0"
   }
 }
