@@ -3,6 +3,20 @@
  * headers and a separate referer; app credentials are never sent to image CDNs.
  * Banner templates, detection and cropping stay in the browser.
  */
+import {
+    PROXY_URL,
+    MATCH_THRESHOLDS,
+    DEFAULT_MATCH_THRESHOLD,
+    BANNER_HEIGHT,
+    MIN_IMAGE_WIDTH,
+    MIN_IMAGE_HEIGHT,
+    MAX_ASPECT_RATIO,
+    isAllowedChapterHost,
+    convertChapterUrlCandidates,
+    originalWatermarkedUrl,
+    extractImageLinks
+} from './core.js';
+
 'use strict';
 
 (function () {
@@ -12,40 +26,16 @@
     // Proxy 1 is the only supported worker: it runs the allowlisted proxy code
     // in worker/index.js. Proxy 2 used to be an open proxy and is no longer
     // offered in the UI.
-    var PROXY = 'https://corsproxy.apptamvan12.workers.dev';
-    var MATCH_THRESHOLD = 0.58;
-    var BANNER_HEIGHT = 200;
+    var PROXY = PROXY_URL;
+    var MATCH_THRESHOLD = DEFAULT_MATCH_THRESHOLD;
     var TEMPLATE_TIMEOUT_MS = 5000;
     var REQUEST_TIMEOUT_MS = 20000;
-    var ALLOWED_THRESHOLDS = [0.50, 0.58, 0.70];
     var WIDTH_MATCH_TOLERANCE = 0.25;
     var MAX_IMAGES = 200;
     var IMAGE_CONCURRENCY = 3;
     var IMAGE_FETCH_DELAY_MS = 120;
     var MAX_ATTEMPTS = 3;
     var APP_REFERER = 'https://appgb.baozimh.com/';
-    // Hard floor for a real chapter page. Anything smaller (cover, logo,
-    // thumbnail, 1x1 placeholder) is dropped before we even fetch it, so
-    // small junk from the CDN never reaches the ZIP.
-    var MIN_IMAGE_WIDTH = 300;
-    var MIN_IMAGE_HEIGHT = 400;
-    var MAX_ASPECT_RATIO = 8;
-
-    // Rotation check (2026-12): baozimh.com is the trusted core domain;
-    // bzmgapp.com is kept as a fallback because its TLS certificate has
-    // historically been incomplete. The old build tried bzmgapp first.
-    var BAOZI_APP_HOSTS = [1, 2, 3].flatMap(function (n) {
-        return ['baozimh.com', 'bzmgapp.com'].map(function (domain) {
-            return 'appgb' + n + '.' + domain;
-        });
-    });
-    var ALLOWED_CHAPTER_HOSTS = [
-        'twmanga.com', 'www.twmanga.com',
-        'app.baozimh.com', 'baozimh.com', 'www.baozimh.com'
-    ].concat(BAOZI_APP_HOSTS);
-    // Baozi rotates image hosts, so accept any subdomain of its trusted
-    // registrable domains instead of a single frozen hostname.
-    var IMAGE_HOST_SUFFIXES = ['baozimh.com', 'baozicdn.com', 'bzcdn.net'];
     var THEME_COLOR = { light: '#f1efec', dark: '#262322' };
 
     // ============================================================
@@ -255,9 +245,9 @@
     }
     function normalizeThreshold(v) {
         if (!Number.isFinite(v)) return 0.58;
-        return ALLOWED_THRESHOLDS.reduce(function (closest, current) {
+        return MATCH_THRESHOLDS.reduce(function (closest, current) {
             return Math.abs(current - v) < Math.abs(closest - v) ? current : closest;
-        }, ALLOWED_THRESHOLDS[0]);
+        }, MATCH_THRESHOLDS[0]);
     }
     function safeDelete(mat) {
         try { if (mat && typeof mat.delete === 'function') mat.delete(); } catch (e) {}
@@ -681,38 +671,6 @@
     // RAW IMAGE FETCH (Trial Fetch pattern: per-host headers, referer,
     // status/content-type checks, retries, CDN fallback, AVIF conversion)
     // ============================================================
-    function convertChapterUrlCandidates(inputUrl) {
-        var value = inputUrl.trim();
-        if (!/^https?:\/\//i.test(value)) value = 'https://' + value;
-        try {
-            var urlObj = new URL(value);
-            var host = urlObj.hostname;
-            if (host === 'twmanga.com' || host === 'www.twmanga.com' || host === 'baozimh.com' || host === 'www.baozimh.com') {
-                var match = urlObj.pathname.match(/^\/comic\/chapter\/([^/]+)\/([^/?#]+)\.html$/i);
-                if (match) {
-                    return BAOZI_APP_HOSTS.map(function (h) {
-                        return 'https://' + h + '/baozimhapp/comic/chapter/' + match[1] + '/' + match[2] + '.html' + urlObj.search;
-                    });
-                }
-            }
-            return [value];
-        } catch (e) { return [value]; }
-    }
-    function convertImageUrl(u) {
-        return u.replace(/^https?:\/\/[\w.-]+\.(?:baozicdn\.com|bzcdn\.net)\/(.+)$/i, 'https://static-tw.baozimh.com/$1');
-    }
-    function originalWatermarkedUrl(u) {
-        if (!/^https:\/\/static-tw\.baozimh\.com\//i.test(u)) return null;
-        return u.replace(/^https:\/\/static-tw\.baozimh\.com\//i, 'https://s1.baozicdn.com/');
-    }
-    function isAllowedImageUrl(u) {
-        try {
-            var host = new URL(u).hostname.toLowerCase();
-            return IMAGE_HOST_SUFFIXES.some(function (suffix) {
-                return host === suffix || host.endsWith('.' + suffix);
-            });
-        } catch (e) { return false; }
-    }
     function buildProxyUrl(targetUrl, referer) {
         var proxy = new URL(PROXY);
         proxy.searchParams.set('url', targetUrl);
@@ -721,19 +679,32 @@
     }
     async function fetchViaProxy(url, signal) {
         var target = new URL(url);
-        if (ALLOWED_CHAPTER_HOSTS.indexOf(target.hostname) < 0) {
+        if (!isAllowedChapterHost(target.hostname)) {
             throw new Error('URL tidak valid. Hanya domain Baozi/TWManga yang didukung (' + target.hostname + ' ditolak).');
         }
         var timed = withTimeout(signal, REQUEST_TIMEOUT_MS);
         try {
             var res = await fetch(buildProxyUrl(url, APP_REFERER), { signal: timed.signal, cache: 'no-store' });
-            if (!res.ok) throw new Error('HTTP ' + res.status);
+            if (!res.ok) {
+                var detail = await readErrorDetail(res);
+                throw new Error('HTTP ' + res.status + (detail ? ' — ' + detail : ''));
+            }
             return await res.text();
         } catch (err) {
             if (signal && signal.aborted) throw err;
             if (timed.didTimeout()) throw new Error('Timeout saat menghubungi proxy');
             throw err;
         } finally { timed.cancel(); }
+    }
+    async function readErrorDetail(res) {
+        try {
+            var type = res.headers.get('content-type') || '';
+            if (type.indexOf('application/json') >= 0) {
+                var body = await res.json();
+                return body.error || body.detail || '';
+            }
+            return (await res.text()).slice(0, 120);
+        } catch (e) { return ''; }
     }
     async function fetchChapterHtmlWithFallback(candidates, signal) {
         var lastErr;
@@ -760,66 +731,9 @@
             return 'baozi_chapter';
         } catch (e) { return 'baozi_chapter'; }
     }
-    function numericPart(u) {
-        var segment = u.split('/').pop().split('?')[0];
-        var match = segment.match(/(\d+)/);
-        return match ? parseInt(match[1], 10) : Infinity;
-    }
-    // Does a candidate look like a real chapter page rather than a cover,
-    // logo, thumbnail, or placeholder? We read the declared dimensions
-    // (data-w / data-h on the app's <img>) when present, otherwise we fall
-    // back to the URL path and drop the obviously-small stuff.
-    function looksLikeChapterImage(img, u) {
-        if (/(thumb|icon|avatar|logo|sponsor|watermark|advert|banner|cover)/i.test(u)) return false;
-        var dw = parseInt(img.getAttribute('data-w') || '', 10);
-        var dh = parseInt(img.getAttribute('data-h') || '', 10);
-        if (Number.isFinite(dw) && dw > 0 && dw < MIN_IMAGE_WIDTH) return false;
-        if (Number.isFinite(dh) && dh > 0 && dh < MIN_IMAGE_HEIGHT) return false;
-        if (Number.isFinite(dw) && Number.isFinite(dh) && dw > 0 && dh > 0 && Math.max(dw, dh) / Math.min(dw, dh) > MAX_ASPECT_RATIO) return false;
-        return true;
-    }
-    function extractImageUrlsFromHtml(html, baseUrl) {
-        var doc = new DOMParser().parseFromString(html, 'text/html');
-        var found = [];
-        Array.prototype.forEach.call(doc.querySelectorAll('img'), function (img) {
-            var src = img.getAttribute('data-src') || img.getAttribute('src') || img.getAttribute('data-original');
-            if (!src) return;
-            var u;
-            try { u = new URL(src, baseUrl).href; } catch (e) { return; }
-            u = convertImageUrl(u);
-            if (!isAllowedImageUrl(u)) return;
-            if (!looksLikeChapterImage(img, u)) return;
-            var indexAttr = img.getAttribute('data-index');
-            found.push({ url: u, index: indexAttr === null ? NaN : Number(indexAttr), order: found.length });
-        });
-        if (found.length === 0) {
-            var regex = /https?:\/\/[^"' <>]+\.(?:jpg|jpeg|png|webp|gif|avif)(?:\?[^"' <>]*)?/gi;
-            var matches = html.match(regex) || [];
-            matches.forEach(function (m, i) {
-                var u = convertImageUrl(m);
-                if (isAllowedImageUrl(u) && !/(thumb|icon|avatar|logo|sponsor|watermark|advert|banner|cover)/i.test(u)) {
-                    found.push({ url: u, index: NaN, order: i });
-                }
-            });
-        }
-        var seen = Object.create(null);
-        var unique = found.filter(function (item) {
-            if (seen[item.url]) return false;
-            seen[item.url] = true;
-            return true;
-        });
-        var allIndexed = unique.length > 0 && unique.every(function (item) { return Number.isFinite(item.index); });
-        unique.sort(function (a, b) {
-            if (allIndexed && a.index !== b.index) return a.index - b.index;
-            var na = numericPart(a.url), nb = numericPart(b.url);
-            if (na !== nb) return na - nb;
-            return a.order - b.order;
-        });
-        return unique.map(function (item) { return item.url; });
-    }
-    // Second safety net: even after URL-level filtering, a page can still be
-    // tiny (a placeholder that slipped through). Decode and drop small images
-    // here, so nothing undersized ever reaches the ZIP.
+    // ============================================================
+    // REPORT (built with DOM APIs; no untrusted HTML)
+    // ============================================================
     function isAcceptableImage(img) {
         if (img.naturalWidth < MIN_IMAGE_WIDTH) return false;
         if (img.naturalHeight < MIN_IMAGE_HEIGHT) return false;
@@ -1174,7 +1088,7 @@
             log('Data chapter diterima');
             var chapterTitle = extractChapterTitle(fetched.html);
             log('Judul: "' + chapterTitle + '"');
-            var imageLinks = extractImageUrlsFromHtml(fetched.html, fetched.url);
+            var imageLinks = extractImageLinks(fetched.html, fetched.url, DOMParser);
             log(imageLinks.length + ' gambar ditemukan');
             if (imageLinks.length === 0) throw new Error('Tidak ada gambar yang ditemukan.');
             var zipBlob = await downloadAndCrop(imageLinks, currentAbortController.signal);

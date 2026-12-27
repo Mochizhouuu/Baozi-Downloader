@@ -6,5 +6,8 @@
   "description": "Browser-side Baozi/TWManga chapter downloader with OpenCV banner removal",
   "scripts": {
     "test": "node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0"
   }
 }

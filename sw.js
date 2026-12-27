@@ -8,6 +8,7 @@ const PRECACHE_ASSETS = [
   '/manifest.json',
   '/assets/tokens.css',
   '/assets/styles.css',
+  '/assets/core.js',
   '/assets/app.js',
   '/assets/favicon.ico',
   '/assets/favicon-16x16.png',
