@@ -60,14 +60,7 @@
     <link rel="icon" type="image/png" sizes="512x512" href="assets/android-chrome-512x512.png" />
 
     <!-- Stored theme is applied before the stylesheet so there is no flash. -->
-    <script>
-        (function () {
-            try {
-                var t = localStorage.getItem('baozi_theme');
-                if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
-            } catch (e) {}
-        })();
-    </script>
+    <script src="assets/theme-init.js"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -79,12 +72,7 @@
         integrity="sha512-XMVd28F1oH/O71fzwBnV7HucLxVwtxf26XV8P4wPk26EDxuGZ91N8bsOttmnomcCD3CS5ZMRL50H0GgOHvegtg=="
         crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-DKYQFJTSB6"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag() { dataLayer.push(arguments); }
-        gtag('js', new Date());
-        gtag('config', 'G-DKYQFJTSB6');
-    </script>
+    <script src="assets/analytics.js"></script>
     <script type="module" src="assets/app.js"></script>
 </head>
 <body>

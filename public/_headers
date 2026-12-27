@@ -1,12 +1,19 @@
+# Security headers for every response.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://www.googletagmanager.com https://docs.opencv.org; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://corsproxy.apptamvan12.workers.dev https://docs.opencv.org https://www.google-analytics.com https://www.googletagmanager.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
 
-/sw.js
+# Enforced CSP on HTML documents only. /sw.js is deliberately excluded so the
+# service worker's own fetch() calls are not restricted by the document CSP.
+/
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-QzXpzXLBcpoFER9y15cPzsfNdR0en9SlfJ6fYmmpuzU=' https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://docs.opencv.org/4.14.0/opencv.js https://docs.opencv.org/4.8.0/opencv.js https://*.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; connect-src 'self' https://corsproxy.apptamvan12.workers.dev https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests
   Cache-Control: no-cache
 
 /index.html
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-QzXpzXLBcpoFER9y15cPzsfNdR0en9SlfJ6fYmmpuzU=' https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://docs.opencv.org/4.14.0/opencv.js https://docs.opencv.org/4.8.0/opencv.js https://*.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; connect-src 'self' https://corsproxy.apptamvan12.workers.dev https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests
+  Cache-Control: no-cache
+
+/sw.js
   Cache-Control: no-cache

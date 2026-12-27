@@ -1,13 +1,15 @@
 // Service worker for Baozi Downloader V4.
 // Bump CACHE_NAME whenever index.html or any precached asset changes, so old
 // UI files are not served from a stale cache after a Netlify deploy.
-const CACHE_NAME = 'baozi-v10';
+const CACHE_NAME = 'baozi-v11';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
   '/assets/tokens.css',
   '/assets/styles.css',
+  '/assets/theme-init.js',
+  '/assets/analytics.js',
   '/assets/core.js',
   '/assets/app.js',
   '/assets/favicon.ico',
