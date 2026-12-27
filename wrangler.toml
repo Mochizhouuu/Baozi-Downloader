@@ -1,0 +1,30 @@
+# Reference Wrangler configuration for worker/index.js.
+#
+# This repository does not deploy automatically. Each Cloudflare Worker that
+# serves this code needs its own `name` (the existing workers have different
+# names/accounts) and the DISCORD_WEBHOOK_URL secret:
+#   wrangler secret put DISCORD_WEBHOOK_URL
+#
+# Rate limiting uses the Workers Rate Limiting binding. If you deploy by
+# pasting code in the Cloudflare dashboard, add the same two bindings there
+# (or create them with Wrangler) so the limits take effect.
+
+name = "baozi-corsproxy"
+main = "worker/index.js"
+compatibility_date = "2026-12-27"
+workers_dev = true
+
+[vars]
+# Allow localhost:8000/5500 origins during local frontend development.
+# Keep "false" in production.
+ALLOW_LOCAL_DEV = "false"
+
+[[ratelimits]]
+name = "PROXY_RATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 600, period = 60 }
+
+[[ratelimits]]
+name = "REPORT_RATE_LIMITER"
+namespace_id = "1002"
+simple = { limit = 5, period = 60 }

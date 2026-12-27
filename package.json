@@ -1,0 +1,10 @@
+{
+  "name": "baozi-downloader",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser-side Baozi/TWManga chapter downloader with OpenCV banner removal",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}
