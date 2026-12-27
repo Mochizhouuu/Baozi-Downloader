@@ -8,6 +8,8 @@
     "test": "node --test tests/*.test.mjs"
   },
   "devDependencies": {
-    "jsdom": "^26.1.0"
+    "@playwright/test": "^1.66.1",
+    "jsdom": "^31.3.0",
+    "jszip": "3.10.1"
   }
 }
