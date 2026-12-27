@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+
+const repo = (rel) => new URL('../' + rel, import.meta.url);
+
+test('netlify publishes public/ so worker, tests, and node_modules are never served', () => {
+    const toml = readFileSync(repo('netlify.toml'), 'utf8');
+    assert.match(toml, /^\s*\[build\]\s*$/m);
+    assert.match(toml, /^\s*publish\s*=\s*"public"\s*$/m);
+    assert.doesNotMatch(toml, /command\s*=/, 'static site should not need a build command');
+    for (const hidden of ['worker/index.js', 'wrangler.toml', 'package.json', 'tests/core.test.mjs', 'netlify.toml', 'README.md']) {
+        assert.equal(existsSync(repo('public/' + hidden)), false, hidden + ' must not live under public/');
+    }
+});
+
+test('required web files live under public/ and duplicates are gone', () => {
+    for (const f of [
+        'public/index.html', 'public/manifest.json', 'public/sw.js', 'public/_headers',
+        'public/googlef2130b976c45bc1e.html', 'public/assets/app.js', 'public/assets/core.js',
+        'public/assets/styles.css', 'public/assets/tokens.css', 'public/opencv/opencv.js',
+        'public/banners/banner_690.jpg', 'public/banners/banner_800.jpg',
+        'public/banners/banner_1280.jpg', 'public/banners/banner_2000.jpg',
+        'public/assets/favicon.ico', 'public/assets/favicon-16x16.png',
+        'public/assets/favicon-32x32.png', 'public/assets/apple-touch-icon.png',
+        'public/assets/android-chrome-192x192.png', 'public/assets/android-chrome-512x512.png'
+    ]) {
+        assert.equal(existsSync(repo(f)), true, 'missing ' + f);
+    }
+    for (const gone of [
+        'index.html', 'sw.js', 'assets', 'banners', 'opencv', 'opencv.js',
+        'public/assets/banners', 'public/assets/favicon'
+    ]) {
+        assert.equal(existsSync(repo(gone)), false, gone + ' should have been moved or removed');
+    }
+});
+
+test('manifest and _headers are self-consistent inside public/', () => {
+    const manifest = JSON.parse(readFileSync(repo('public/manifest.json'), 'utf8'));
+    for (const icon of manifest.icons) {
+        assert.equal(existsSync(repo('public/' + icon.src)), true, 'manifest icon missing: ' + icon.src);
+    }
+    const headers = readFileSync(repo('public/_headers'), 'utf8');
+    assert.match(headers, /^\/sw\.js$/m);
+    assert.match(headers, /^\/index\.html$/m);
+    assert.doesNotMatch(headers, /saputroagusdwi0/, 'retired Proxy 2 must not be allowlisted');
+});

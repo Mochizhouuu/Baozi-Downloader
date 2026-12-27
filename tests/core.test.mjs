@@ -24,7 +24,7 @@ import {
     sniffImageType,
     mapWithConcurrency,
     extractImageLinks
-} from '../assets/core.js';
+} from '../public/assets/core.js';
 import { validateTargetUrl, isAllowedHost } from '../worker/index.js';
 
 const dom = new JSDOM('');
@@ -267,8 +267,8 @@ test('extractImageLinks falls back to raw URL regex when no usable <img> exists'
 });
 
 test('index.html provides every element id used by app.js and avoids duplicate ids', () => {
-    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-    const app = readFileSync(new URL('../assets/app.js', import.meta.url), 'utf8');
+    const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+    const app = readFileSync(new URL('../public/assets/app.js', import.meta.url), 'utf8');
     const dom = new JSDOM(html);
     try {
         const ids = new Set();
@@ -290,7 +290,7 @@ test('index.html provides every element id used by app.js and avoids duplicate i
 });
 
 test('service worker precache entries point to existing files', () => {
-    const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+    const sw = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
     const block = sw.match(/PRECACHE_ASSETS\s*=\s*\[([\s\S]*?)\]/);
     assert.ok(block, 'PRECACHE_ASSETS missing');
     const urls = [...block[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
@@ -298,7 +298,7 @@ test('service worker precache entries point to existing files', () => {
     for (const u of urls) {
         if (u === '/' || /^https:\/\//.test(u)) continue;
         const rel = u.replace(/^\//, '');
-        assert.ok(existsSync(new URL('../' + rel, import.meta.url)), 'precached file missing: ' + rel);
+        assert.ok(existsSync(new URL('../public/' + rel, import.meta.url)), 'precached file missing: ' + rel);
     }
 });
 
