@@ -87,6 +87,9 @@ import {
     var engineTagText = $('engineTagText');
     var themeBtn = $('themeBtn');
     var progressBlock = $('progressBlock');
+    var logToggle = $('logToggle');
+    var logPanel = document.querySelector('.log-panel');
+    var stepperSteps = Array.prototype.slice.call(document.querySelectorAll('.step'));
     var reportSection = $('reportSection');
     var reportWrap = $('reportWrap');
     var reportCount = $('reportCount');
@@ -265,7 +268,20 @@ import {
         line.textContent = prefix + message;
         logBox.appendChild(line);
         logBox.appendChild(document.createElement('br'));
+        // Surface errors even if the user collapsed the log.
+        if (kind === 'err' && logPanel && logPanel.classList.contains('collapsed')) {
+            toggleLog(false);
+        }
         logBox.scrollTop = logBox.scrollHeight;
+    }
+    // Collapse / expand the process log. Errors auto-reopen it.
+    function toggleLog(collapsed) {
+        if (!logPanel || !logToggle) return;
+        var isCollapsed = typeof collapsed === 'boolean'
+            ? collapsed
+            : !logPanel.classList.contains('collapsed');
+        logPanel.classList.toggle('collapsed', isCollapsed);
+        logToggle.setAttribute('aria-expanded', String(!isCollapsed));
     }
     // Inline, accessible feedback under the URL form. One alert at a time;
     // each source (opencv/input/download) only clears its own message.
@@ -318,12 +334,33 @@ import {
         return err;
     }
     // The progress bar only exists while a download is actually running.
+    // Map the current phase to a 1-4 step index for the stepper.
+    function stepForPhase(pct, phase) {
+        var p = String(phase || '');
+        if (/proxy|koneksi/i.test(p)) return 1;
+        if (/data chapter|mengambil/i.test(p)) return 2;
+        if (/unduh/i.test(p)) return 3;
+        if (/zip|selesai|menyusun/i.test(p)) return 4;
+        if (pct >= 100) return 4;
+        if (pct >= 90) return 4;
+        if (pct >= 5) return 3;
+        return 1;
+    }
+    function updateStepper(pct, phase) {
+        var active = stepForPhase(pct, phase);
+        stepperSteps.forEach(function (el, i) {
+            var n = i + 1;
+            el.classList.toggle('done', n < active);
+            el.classList.toggle('active', n === active);
+        });
+    }
     function setProgress(pct, phase) {
         var value = Math.max(0, Math.min(100, pct));
         progressFill.style.width = value + '%';
         progressPct.textContent = Math.round(value) + '%';
         progressTrack.setAttribute('aria-valuenow', String(Math.round(value)));
         if (phase) phaseLabel.textContent = phase;
+        updateStepper(value, phase);
     }
     function showProgress(visible) {
         progressBlock.hidden = !visible;
@@ -1329,6 +1366,7 @@ import {
         try {
             var candidates = convertChapterUrlCandidates(parsed.url);
             log('Mengambil data chapter…');
+            setProgress(8, 'Mengambil data chapter…');
             var fetched = await fetchChapterHtmlWithFallback(candidates, currentAbortController.signal);
             log('Data chapter diterima');
             var chapterTitle = extractChapterTitle(fetched.html);
@@ -1385,6 +1423,7 @@ import {
         hideAlert();
         showProgress(false);
         setProgress(0, 'Progres');
+        stepperSteps.forEach(function (el) { el.classList.remove('done', 'active'); });
         logBox.textContent = 'Siap. Tempel URL chapter lalu pilih Unduh Chapter.';
         downloadBtn.classList.remove('loading');
         downloadBtn.removeAttribute('aria-busy');
@@ -1495,6 +1534,7 @@ import {
 
         downloadForm.addEventListener('submit', startDownload);
         resetBtn.addEventListener('click', resetUI);
+        if (logToggle) logToggle.addEventListener('click', function () { toggleLog(); });
         formAlertRetry.addEventListener('click', handleAlertRetry);
         formAlertClose.addEventListener('click', function () { hideAlert(); });
         urlInput.addEventListener('input', function () {

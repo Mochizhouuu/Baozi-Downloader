@@ -7,6 +7,22 @@
 body [hidden] { display: none; }
 .template-cache { display: none; }
 
+/* Soft jade glow behind the app (brand depth without a busy pattern). */
+body {
+    position: relative;
+    isolation: isolate;
+}
+body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(52rem 30rem at 85% -8%, var(--grad-glow-a), transparent 60%),
+        radial-gradient(46rem 28rem at -10% 108%, var(--grad-glow-b), transparent 60%);
+}
+
 .visually-hidden {
     position: absolute;
     width: 1px; height: 1px;
@@ -31,8 +47,8 @@ body [hidden] { display: none; }
 }
 .skip-link:focus { transform: none; }
 
-/* Container follows Trial Fetch: 640px phone, then wider wraps that keep
-   the panel itself capped so it never stretches edge to edge. */
+/* Container: narrow phone column; on wide screens it becomes a two-pane
+   app shell (main content + sticky log side pane). */
 .wrap {
     width: min(calc(100% - 2 * var(--space-4)), var(--container));
     margin-inline: auto;
@@ -44,15 +60,50 @@ body [hidden] { display: none; }
     .wrap { width: min(calc(100% - 2 * var(--space-6)), 47.5rem); padding-block-start: var(--space-6); }
 }
 @media (min-width: 64em) {
-    .wrap { width: min(calc(100% - 2 * var(--space-6)), 61.25rem); }
+    .wrap { width: min(calc(100% - 2 * var(--space-6)), 72rem); }
 }
 
-/* Topbar: pastel pill icon buttons, right aligned (Trial Fetch pattern). */
+/* Brand header: gradient BD mark + title left, topbar icons right.
+   The mark re-creates the PWA icon (gradient tile, dark "BD") in pure CSS. */
+.site-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-bottom: var(--space-4);
+}
+.brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+}
+.brand-mark {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: var(--radius-panel);
+    background: var(--grad);
+    box-shadow: var(--shadow-1);
+    color: var(--cta-contrast);
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+.brand-text { min-width: 0; }
+@media (max-width: 40em) {
+    .site-head { flex-wrap: wrap; }
+    .topbar { order: -1; width: 100%; margin-bottom: var(--space-1); }
+    .brand-mark { width: 2.75rem; height: 2.75rem; font-size: 1.25rem; }
+}
 .topbar {
     display: flex;
     justify-content: flex-end;
     gap: var(--space-2);
-    margin-bottom: var(--space-4);
+    margin: 0;
 }
 .icon-btn {
     display: inline-flex;
@@ -84,18 +135,16 @@ body [hidden] { display: none; }
 }
 .icon-btn:active { transform: translateY(0); }
 
-/* Header: centered Baloo title with a hard pastel shadow (Trial Fetch h1). */
-.site-head {
-    text-align: center;
-    margin-bottom: var(--space-5);
-}
+/* Title sits in the brand row next to the gradient mark: compact,
+   left-aligned, no centered hero. */
 .title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: clamp(1.5rem, 5vw, 2.1rem);
+    font-size: clamp(1.25rem, 1.05rem + 1vw, 1.6rem);
     font-weight: 700;
     letter-spacing: -0.01em;
     color: var(--title-color);
+    white-space: nowrap;
 }
 .version-tag {
     display: inline-block;
@@ -111,8 +160,8 @@ body [hidden] { display: none; }
     font-weight: 700;
 }
 .subtitle {
-    margin: var(--space-2) auto 0;
-    max-width: 42ch;
+    margin: 0.15rem 0 0;
+    max-width: 46ch;
     color: var(--text-muted);
     font-weight: 500;
     font-size: var(--step--1);
@@ -141,6 +190,21 @@ body [hidden] { display: none; }
 }
 @media (min-width: 48em) {
     .panel { padding: var(--space-5); max-width: 45rem; margin-inline: auto; }
+}
+
+/* App shell: single column on phones; two panes on wide screens —
+   form/results on the left, sticky status & log on the right. */
+.app-grid { display: grid; grid-template-columns: 1fr; gap: var(--space-4); }
+.pane { display: grid; gap: var(--space-4); min-width: 0; }
+.pane .panel { margin-bottom: 0; }
+@media (min-width: 64em) {
+    .app-grid { grid-template-columns: minmax(0, 1fr) 21rem; align-items: start; }
+    .pane-side .panel {
+        position: sticky;
+        top: var(--space-4);
+        padding: var(--space-4);
+        max-width: none;
+    }
 }
 .panel-label {
     display: flex;
@@ -181,17 +245,35 @@ body [hidden] { display: none; }
     white-space: nowrap;
 }
 
-/* URL row: input + primary download + reset in one stretch row. */
+/* URL row: a "command bar" (icon + input) with the primary CTA beside it.
+   On phones the command takes a full row, then the buttons stack. */
 .input-row {
     display: flex;
     align-items: stretch;
     gap: var(--space-2);
 }
-.input-row input {
+.command {
+    position: relative;
     flex: 1;
     min-width: 0;
+}
+.command-icon {
+    position: absolute;
+    left: 0.9rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1rem;
+    height: 1rem;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+.command:focus-within .command-icon { color: var(--accent); }
+.input-row input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
     min-height: var(--control-h);
-    padding: 0 var(--space-4);
+    padding: 0 var(--space-4) 0 calc(var(--space-4) + 1.4rem);
     border: 1px solid var(--border);
     border-radius: var(--radius-control);
     background: var(--surface);
@@ -218,7 +300,7 @@ body [hidden] { display: none; }
    pill widths on row two (a stretched pill looks inflated). */
 @media (max-width: 40em) {
     .input-row { flex-wrap: wrap; }
-    .input-row input { flex: 1 1 100%; }
+    .input-row .command { flex: 1 1 100%; }
     /* Dominant CTA on phones: the primary action gets its own full-width
        row before the secondary reset; stretched pills read as primary. */
     .input-row .btn { flex: 1 1 100%; }
@@ -381,7 +463,61 @@ body [hidden] { display: none; }
 .status-chip.error .status-dot { background: var(--danger); }
 .status-note { color: var(--text-muted); font-size: var(--step--1); font-weight: 600; }
 
+/* While the engine is still loading, the dot gently pulses. */
+.status-chip:not(.ready):not(.error) .status-dot { animation: pulse-dot 1.4s var(--ease) infinite; }
+@keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
 /* Progress: thin pill track (Trial Fetch progress-mini). */
+/* 4-step progress stepper (Koneksi → Chapter → Gambar → ZIP) above the bar.
+   app.js toggles .active/.done on each .step as the download advances. */
+.stepper {
+    display: flex;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+}
+.step {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+}
+.step i {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-style: normal;
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+.step em {
+    font-style: normal;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.step.active { color: var(--text); }
+.step.active i, .step.done i {
+    border-color: transparent;
+    background: var(--grad);
+    color: var(--cta-contrast);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .step.active i { animation: step-pulse 1.4s var(--ease) infinite; }
+}
+@keyframes step-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+/* Progress: thin pill track under the stepper. */
 .progress { margin-top: var(--space-4); }
 .progress-head {
     display: flex;
@@ -502,6 +638,9 @@ body [hidden] { display: none; }
 .report-sub { color: var(--text-muted); font-family: var(--font-mono); font-size: var(--step--1); }
 .report-tag {
     flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
     padding: 2px var(--space-2);
     border-radius: var(--radius-pill);
     font-family: var(--font-mono);
@@ -511,10 +650,20 @@ body [hidden] { display: none; }
     text-transform: uppercase;
     white-space: nowrap;
 }
+/* Colored status dot in front of the tag text. */
+.report-tag::before {
+    content: '';
+    width: 0.4rem;
+    height: 0.4rem;
+    flex: none;
+    border-radius: 50%;
+    background: currentColor;
+}
 .report-tag.cut { background: var(--yellow-soft); color: var(--on-pastel); }
 .report-tag.keep { background: var(--green-soft); color: var(--on-pastel); }
 .report-tag.fail { background: var(--danger-soft); color: var(--on-pastel); }
 .report-tag.skip { background: var(--surface-2); color: var(--text-muted); }
+.report-tag.skip::before { background: var(--border-strong); }
 .report-detail {
     padding: 0 var(--space-3) var(--space-3);
     color: var(--text-muted);
@@ -524,7 +673,24 @@ body [hidden] { display: none; }
 .report-detail b { color: var(--text); }
 .rep-empty { padding: var(--space-4); color: var(--text-muted); font-size: var(--step--1); text-align: center; }
 
-/* Log panel. */
+/* Log panel: dark terminal card with a collapse toggle. */
+.log-panel .panel-head { margin-bottom: var(--space-2); }
+.log-toggle {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-2);
+    background: var(--surface);
+    color: var(--text-muted);
+    cursor: pointer;
+}
+.log-toggle svg { width: 1rem; height: 1rem; transition: transform var(--dur-1) var(--ease); }
+.log-toggle[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.log-panel.collapsed .log-body { display: none; }
 .log-body {
     max-height: 9rem;
     overflow-y: auto;
