@@ -31,7 +31,9 @@
   --grad-a: #49b9d1;          /* cyan logo */
   --grad-b: #50d5a1;          /* emerald logo */
   --grad: linear-gradient(135deg, var(--grad-a), var(--grad-b));
-  --cta: #0fa3b8;            /* fallback solid bila gradasi tak didukung */
+  --cta: #0fa3b8;
+  --grad-glow-a: rgba(73, 185, 209, 0.10);
+  --grad-glow-b: rgba(80, 213, 161, 0.10);            /* fallback solid bila gradasi tak didukung */
   --cta-hover: #0c8a9d;
   --cta-contrast: #081414;   /* tinta gelap di atas gradasi */
   --pink: #d8f0f2;
@@ -122,6 +124,8 @@
   --grad-b: #50d5a1;
   --grad: linear-gradient(135deg, var(--grad-a), var(--grad-b));
   --cta: #49b9d1;
+  --grad-glow-a: rgba(73, 185, 209, 0.16);
+  --grad-glow-b: rgba(80, 213, 161, 0.14);
   --cta-hover: #12a0b8;
   --cta-contrast: #081414;
   --pink: #123a42;
@@ -166,6 +170,8 @@
     --grad-b: #50d5a1;
     --grad: linear-gradient(135deg, var(--grad-a), var(--grad-b));
     --cta: #49b9d1;
+  --grad-glow-a: rgba(73, 185, 209, 0.16);
+  --grad-glow-b: rgba(80, 213, 161, 0.14);
     --cta-hover: #12a0b8;
     --cta-contrast: #081414;
     --pink: #123a42;
