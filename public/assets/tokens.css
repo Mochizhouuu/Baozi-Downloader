@@ -2,7 +2,7 @@
  * Baozi Downloader design tokens — "ink & jade" (redesain Tahap 3).
  *
  * Warna mengikuti logo "BD" (android-chrome-512x512.png): monogram
- * gradasi cyan -> emerald di atas latar hitam. Bahasa visual:
+ * gradasi cyan #49b9d1 -> emerald #50d5a1 di atas latar hitam. Bahasa visual:
  * - Tema gelap: hampir-hitam sejuk (#0a0c0c), teks pucat, aksen jade.
  * - Tema terang: putih sejuk, tinta gelap, aksen jade yang sama.
  * - CTA & progres memakai gradasi logo (--grad), teks gelap di atasnya.
@@ -24,12 +24,12 @@
   --text-muted: #5d6b68;
   --border: #cfd8d6;
   --border-strong: #8fa09c;
-  --accent: #0fa3b8;
+  --accent: #17a8c0;
   --accent-hover: #0c8a9d;
   --accent-contrast: #ffffff;
   --accent-soft: #d8f0f2;
-  --grad-a: #17b6cf;          /* cyan logo */
-  --grad-b: #34d399;          /* emerald logo */
+  --grad-a: #49b9d1;          /* cyan logo */
+  --grad-b: #50d5a1;          /* emerald logo */
   --grad: linear-gradient(135deg, var(--grad-a), var(--grad-b));
   --cta: #0fa3b8;            /* fallback solid bila gradasi tak didukung */
   --cta-hover: #0c8a9d;
@@ -49,7 +49,7 @@
   --danger: #c23b32;
   --disabled-bg: #e5ecec;
   --disabled-text: #9aa8a4;
-  --focus-ring: #0fa3b8;
+  --focus-ring: #1fb6cf;
   --log-bg: #101414;
   --log-text: #dcebe6;
   --log-ok: #34d399;
@@ -118,10 +118,10 @@
   --accent-hover: #4fdcec;
   --accent-contrast: #06272e;
   --accent-soft: #123a42;
-  --grad-a: #17b6cf;
-  --grad-b: #34d399;
+  --grad-a: #49b9d1;
+  --grad-b: #50d5a1;
   --grad: linear-gradient(135deg, var(--grad-a), var(--grad-b));
-  --cta: #17b6cf;
+  --cta: #49b9d1;
   --cta-hover: #12a0b8;
   --cta-contrast: #081414;
   --pink: #123a42;
@@ -162,10 +162,10 @@
     --accent-hover: #4fdcec;
     --accent-contrast: #06272e;
     --accent-soft: #123a42;
-    --grad-a: #17b6cf;
-    --grad-b: #34d399;
+    --grad-a: #49b9d1;
+    --grad-b: #50d5a1;
     --grad: linear-gradient(135deg, var(--grad-a), var(--grad-b));
-    --cta: #17b6cf;
+    --cta: #49b9d1;
     --cta-hover: #12a0b8;
     --cta-contrast: #081414;
     --pink: #123a42;
