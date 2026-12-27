@@ -1,5 +1,6 @@
 import test, { after as afterAll } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import {
     BAOZI_APP_HOSTS,
@@ -10,6 +11,10 @@ import {
     isAllowedImageUrl,
     convertChapterUrlCandidates,
     convertImageUrl,
+    normalizeChapterInput,
+    describeInputProblem,
+    describeDownloadError,
+    describeReportError,
     originalWatermarkedUrl,
     parseDataIndex,
     pickFromSrcset,
@@ -199,6 +204,54 @@ test('extractImageLinks puts indexed images first, then unindexed by URL number'
     ]);
 });
 
+test('normalizeChapterInput validates pasted chapter links', () => {
+    assert.deepEqual(normalizeChapterInput(''), { ok: false, code: 'empty' });
+    assert.deepEqual(normalizeChapterInput('   '), { ok: false, code: 'empty' });
+    assert.deepEqual(normalizeChapterInput('not a url'), { ok: false, code: 'format' });
+    assert.deepEqual(normalizeChapterInput('ftp://www.twmanga.com/a'), { ok: false, code: 'format' });
+    assert.deepEqual(normalizeChapterInput('https://user:pass@www.twmanga.com/a'), { ok: false, code: 'format' });
+    assert.deepEqual(normalizeChapterInput('https://'), { ok: false, code: 'format' });
+    assert.deepEqual(normalizeChapterInput('https://evil.example/comic/chapter/a/b.html'), { ok: false, code: 'host', host: 'evil.example' });
+
+    let r = normalizeChapterInput('www.twmanga.com/comic/chapter/a/b.html');
+    assert.equal(r.ok, true);
+    assert.equal(r.host, 'www.twmanga.com');
+    assert.equal(r.url, 'https://www.twmanga.com/comic/chapter/a/b.html');
+    r = normalizeChapterInput('https://appgb2.baozimh.com/baozimhapp/comic/chapter/a/b.html');
+    assert.equal(r.ok, true);
+    r = normalizeChapterInput('https://tw.twmanga.com/manga/x/chapter-5');
+    assert.equal(r.ok, true);
+    r = normalizeChapterInput('https://app.baozimh.com/comic/chapter/a/b.html');
+    assert.equal(r.ok, true);
+    r = normalizeChapterInput('HTTP://WWW.TWMANGA.COM/comic/chapter/a/b.html');
+    assert.equal(r.ok, true);
+    assert.equal(r.host, 'www.twmanga.com');
+});
+
+test('friendly Indonesian error messages cover input, download, and report failures', () => {
+    assert.match(describeInputProblem({ code: 'empty' }), /Tempel URL chapter/);
+    assert.match(describeInputProblem({ code: 'host', host: 'evil.example' }), /Domain "evil\.example" tidak didukung/);
+    assert.match(describeInputProblem({ code: 'format' }), /Format URL tidak valid/);
+
+    assert.match(describeDownloadError({ code: 'PROXY_UNREACHABLE' }), /Proxy tidak dapat dijangkau/);
+    assert.match(describeDownloadError({ code: 'CHAPTER_FETCH', message: 'HTTP 403' }), /Gagal mengambil halaman chapter/);
+    assert.match(describeDownloadError({ code: 'NO_IMAGES' }), /Tidak ada gambar chapter/);
+    assert.match(describeDownloadError({ code: 'ALL_FAILED' }), /Semua gambar gagal diunduh/);
+    assert.match(describeDownloadError({ name: 'AbortError' }), /dibatalkan/);
+    assert.match(describeDownloadError(new Error('Timeout saat menghubungi proxy')), /Waktu habis/);
+    assert.match(describeDownloadError(new TypeError('Failed to fetch')), /Koneksi ke proxy gagal/);
+    assert.match(describeDownloadError(new Error('aneh')), /Terjadi kesalahan saat mengunduh/);
+
+    assert.match(describeReportError({ code: 'TIMEOUT' }), /Waktu habis/);
+    assert.match(describeReportError({ status: 429 }), /Terlalu banyak laporan/);
+    assert.match(describeReportError({ status: 403 }), /Laporan ditolak/);
+    assert.match(describeReportError({ status: 503 }), /tidak tersedia/);
+    assert.match(describeReportError({ status: 413 }), /terlalu panjang/i);
+    assert.match(describeReportError({ status: 400 }), /tidak valid/);
+    assert.match(describeReportError({ status: 502 }), /server membalas 502/);
+    assert.match(describeReportError(new TypeError('Failed to fetch')), /Periksa koneksi internet/);
+});
+
 test('extractImageLinks falls back to raw URL regex when no usable <img> exists', () => {
     const html = `<script>window.__DATA__ = "https://s1.bzcdn.net/js/3.jpg?x=1&amp;y=2 https://evil.example/a.jpg https://s1.bzcdn.net/js/thumb.jpg https://s1.baozicdn.com/js/1.jpg";</script>`;
     assert.deepEqual(extract(html), [
@@ -206,4 +259,40 @@ test('extractImageLinks falls back to raw URL regex when no usable <img> exists'
         STATIC + '/js/3.jpg?x=1&y=2'
     ]);
     assert.deepEqual(extract('<html><body>no images here</body></html>'), []);
+});
+
+test('index.html provides every element id used by app.js and avoids duplicate ids', () => {
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    const app = readFileSync(new URL('../assets/app.js', import.meta.url), 'utf8');
+    const dom = new JSDOM(html);
+    try {
+        const ids = new Set();
+        const duplicates = new Set();
+        dom.window.document.querySelectorAll('[id]').forEach((el) => {
+            if (ids.has(el.id)) duplicates.add(el.id);
+            ids.add(el.id);
+        });
+        assert.deepEqual([...duplicates], []);
+        const used = new Set([...app.matchAll(/\$\('([^']+)'\)/g)].map((m) => m[1]));
+        assert.ok(used.size > 20);
+        for (const id of used) assert.ok(ids.has(id), 'missing element id in index.html: ' + id);
+        assert.doesNotMatch(html, /corsproxy\.saputroagusdwi0/);
+        assert.doesNotMatch(app, /corsproxy\.saputroagusdwi0/);
+        assert.match(html, /<script type="module" src="assets\/app\.js"><\/script>/);
+    } finally {
+        dom.window.close();
+    }
+});
+
+test('service worker precache entries point to existing files', () => {
+    const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+    const block = sw.match(/PRECACHE_ASSETS\s*=\s*\[([\s\S]*?)\]/);
+    assert.ok(block, 'PRECACHE_ASSETS missing');
+    const urls = [...block[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    assert.ok(urls.includes('/assets/core.js'), 'core.js must be precached');
+    for (const u of urls) {
+        if (u === '/' || /^https:\/\//.test(u)) continue;
+        const rel = u.replace(/^\//, '');
+        assert.ok(existsSync(new URL('../' + rel, import.meta.url)), 'precached file missing: ' + rel);
+    }
 });

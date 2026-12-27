@@ -12,6 +12,10 @@ import {
     MIN_IMAGE_HEIGHT,
     MAX_ASPECT_RATIO,
     isAllowedChapterHost,
+    normalizeChapterInput,
+    describeInputProblem,
+    describeDownloadError,
+    describeReportError,
     convertChapterUrlCandidates,
     originalWatermarkedUrl,
     extractImageLinks
@@ -30,6 +34,7 @@ import {
     var MATCH_THRESHOLD = DEFAULT_MATCH_THRESHOLD;
     var TEMPLATE_TIMEOUT_MS = 5000;
     var REQUEST_TIMEOUT_MS = 20000;
+    var REPORT_TIMEOUT_MS = 12000;
     var WIDTH_MATCH_TOLERANCE = 0.25;
     var MAX_IMAGES = 200;
     var IMAGE_CONCURRENCY = 3;
@@ -43,14 +48,20 @@ import {
     // ============================================================
     var templateMats = [];
     var opencvReady = false;
+    var opencvLoading = false;
+    var opencvRetryCount = 0;
+    var bannerRetryCount = 0;
     var bannerReady = false;
     var bannerLoading = false;
     var isProcessing = false;
     var currentAbortController = null;
     var results = [];
+    var lastRun = null;
     var activeFilter = 'all';
     var reportQuery = '';
     var lastModalTrigger = null;
+    var alertSource = '';
+    var alertRetryHandler = null;
 
     function $(id) { return document.getElementById(id); }
     var root = document.documentElement;
@@ -76,6 +87,12 @@ import {
     var reportSearch = $('reportSearch');
     var settingsModal = $('settingsModal');
     var reportModal = $('reportModal');
+    var formAlert = $('formAlert');
+    var formAlertText = $('formAlertText');
+    var formAlertActions = $('formAlertActions');
+    var formAlertRetry = $('formAlertRetry');
+    var formAlertClose = $('formAlertClose');
+    var reportFeedback = $('reportFeedback');
 
     // ============================================================
     // THEME (system default, explicit light/dark stored locally)
@@ -106,42 +123,59 @@ import {
     })();
 
     // ============================================================
-    // OPENCV LOADER (local first, CDN fallbacks)
+    // OPENCV LOADER (local first, CDN fallbacks, retryable)
     // ============================================================
-    (function loadOpenCV() {
-        var sources = [
+    function opencvSources() {
+        return [
             'opencv/opencv.js',
             'https://docs.opencv.org/4.8.0/opencv.js',
             'https://docs.opencv.org/4.7.0/opencv.js',
             'https://docs.opencv.org/4.6.0/opencv.js'
         ];
+    }
+    function startOpenCvLoad() {
+        if (opencvReady || opencvLoading) return;
+        opencvLoading = true;
+        engineTagText.textContent = 'OpenCV: memuat…';
+        engineTag.classList.remove('ready', 'error');
+        var sources = opencvSources();
         var attempt = 0;
         function tryLoad(src) {
             var local = src.indexOf('http') !== 0;
+            var loadUrl = src;
+            if (opencvRetryCount > 0) {
+                loadUrl += (loadUrl.indexOf('?') >= 0 ? '&' : '?') + 'retry=' + opencvRetryCount;
+            }
             var script = document.createElement('script');
             script.async = true;
-            script.src = src;
+            script.src = loadUrl;
             var timer = setTimeout(function () { script.onerror(); }, local ? 8000 : 60000);
-            script.onload = function () { clearTimeout(timer); onOpenCvLoaded(); };
+            script.onload = function () {
+                clearTimeout(timer);
+                opencvLoading = false;
+                onOpenCvLoaded();
+            };
             script.onerror = function () {
                 clearTimeout(timer);
                 if (script.parentNode) script.parentNode.removeChild(script);
                 attempt++;
                 if (attempt < sources.length) tryLoad(sources[attempt]);
-                else onOpenCvFailed();
+                else { opencvLoading = false; onOpenCvFailed(); }
             };
             document.head.appendChild(script);
         }
         tryLoad(sources[0]);
-    })();
+    }
+    startOpenCvLoad();
 
     function onOpenCvLoaded() {
         log('OpenCV.js dimuat, menyiapkan templat…');
         function usable() {
             try { var m = new cv.Mat(); m.delete(); return true; } catch (e) { return false; }
         }
-        if (typeof cv !== 'undefined' && cv.onRuntimeInitialized !== undefined && !opencvReady) {
+        if (typeof cv !== 'undefined' && cv.onRuntimeInitialized !== undefined) {
             cv.onRuntimeInitialized = function () {
+                if (opencvReady) return;
                 opencvReady = true;
                 log('OpenCV siap.', 'ok');
                 loadBannerReferences();
@@ -151,7 +185,11 @@ import {
         var timer = setInterval(function () {
             if (typeof cv !== 'undefined' && cv.Mat && usable()) {
                 clearInterval(timer);
-                if (!opencvReady) { opencvReady = true; log('OpenCV siap.', 'ok'); loadBannerReferences(); }
+                if (!opencvReady) {
+                    opencvReady = true;
+                    log('OpenCV siap.', 'ok');
+                    loadBannerReferences();
+                }
             } else if (++tries > 200) {
                 clearInterval(timer);
                 onOpenCvFailed();
@@ -159,10 +197,44 @@ import {
         }, 100);
     }
     function onOpenCvFailed() {
+        opencvReady = false;
         log('Gagal memuat OpenCV dari semua sumber. Periksa koneksi internet.', 'err');
         engineTagText.textContent = 'OpenCV: error';
         engineTag.classList.remove('ready');
         engineTag.classList.add('error');
+        updateDownloadBtn();
+        showAlert('opencv', 'OpenCV gagal dimuat, jadi banner belum bisa dideteksi. Periksa koneksi lalu muat ulang mesin OpenCV.', {
+            retryLabel: 'Muat ulang OpenCV',
+            onRetry: retryOpenCv
+        });
+    }
+    function retryOpenCv() {
+        if (opencvLoading) return;
+        opencvRetryCount++;
+        opencvReady = false;
+        bannerReady = false;
+        bannerLoading = false;
+        deleteTemplateMats();
+        try { window.cv = undefined; } catch (e) {}
+        updateDownloadBtn();
+        hideAlert('opencv');
+        startOpenCvLoad();
+    }
+    function retryBannerTemplates() {
+        if (!opencvReady) { retryOpenCv(); return; }
+        if (bannerLoading) return;
+        bannerRetryCount++;
+        ['banner690', 'banner800', 'banner1280', 'banner2000'].forEach(function (id) {
+            var img = $(id);
+            if (!img) return;
+            var base = img.getAttribute('data-src') || img.getAttribute('src') || '';
+            if (!base) return;
+            img.setAttribute('data-src', base.split('?')[0]);
+            // Re-request failed template images with a cache-buster before retrying.
+            img.src = base.split('?')[0] + '?retry=' + bannerRetryCount;
+        });
+        hideAlert('opencv');
+        loadBannerReferences();
     }
 
     // ============================================================
@@ -176,6 +248,56 @@ import {
         logBox.appendChild(line);
         logBox.appendChild(document.createElement('br'));
         logBox.scrollTop = logBox.scrollHeight;
+    }
+    // Inline, accessible feedback under the URL form. One alert at a time;
+    // each source (opencv/input/download) only clears its own message.
+    function showAlert(source, message, options) {
+        options = options || {};
+        alertSource = source || 'general';
+        alertRetryHandler = typeof options.onRetry === 'function' ? options.onRetry : null;
+        formAlertText.textContent = message;
+        formAlert.classList.remove('warn', 'ok');
+        if (options.kind === 'warn') formAlert.classList.add('warn');
+        else if (options.kind === 'ok') formAlert.classList.add('ok');
+        if (alertRetryHandler) {
+            formAlertRetry.textContent = options.retryLabel || 'Coba lagi';
+            formAlertActions.hidden = false;
+        } else {
+            formAlertRetry.textContent = '';
+            formAlertActions.hidden = true;
+        }
+        formAlert.hidden = false;
+    }
+    function hideAlert(source) {
+        if (!formAlert || formAlert.hidden) return;
+        if (source && alertSource !== source) return;
+        formAlert.hidden = true;
+        alertSource = '';
+        alertRetryHandler = null;
+        formAlertText.textContent = '';
+        formAlertRetry.textContent = '';
+        formAlertActions.hidden = true;
+    }
+    function handleAlertRetry() {
+        var handler = alertRetryHandler;
+        if (!handler || isProcessing) return;
+        hideAlert();
+        var result;
+        try { result = handler(); } catch (err) {
+            log('Gagal mencoba ulang: ' + ((err && err.message) || err), 'err');
+            return;
+        }
+        if (result && typeof result.catch === 'function') {
+            result.catch(function (err) {
+                log('Gagal mencoba ulang: ' + ((err && err.message) || err), 'err');
+            });
+        }
+    }
+    function appError(code, message, extra) {
+        var err = new Error(message || code);
+        err.code = code;
+        if (extra) Object.keys(extra).forEach(function (k) { err[k] = extra[k]; });
+        return err;
     }
     // The progress bar only exists while a download is actually running.
     function setProgress(pct, phase) {
@@ -409,6 +531,8 @@ import {
     async function loadBannerReferences() {
         if (!opencvReady || bannerLoading) return;
         bannerLoading = true;
+        engineTagText.textContent = 'OpenCV: memuat templat…';
+        engineTag.classList.remove('ready', 'error');
         log('Memuat templat banner…');
         var imgs = ['banner690', 'banner800', 'banner1280', 'banner2000']
             .map(function (id) { return $(id); }).filter(Boolean);
@@ -457,6 +581,7 @@ import {
             engineTagText.textContent = 'OpenCV: ready (' + templateMats.length + ')';
             engineTag.classList.add('ready');
             engineTag.classList.remove('error');
+            hideAlert('opencv');
         } catch (err) {
             deleteTemplateMats();
             bannerReady = false;
@@ -464,6 +589,10 @@ import {
             engineTag.classList.add('error');
             engineTag.classList.remove('ready');
             log('Gagal memuat templat banner: ' + (err.message || String(err)), 'err');
+            showAlert('opencv', 'Templat banner gagal dimuat, jadi tombol Unduh Chapter dinonaktifkan. Coba muat ulang templat.', {
+                retryLabel: 'Muat ulang templat',
+                onRetry: retryBannerTemplates
+            });
         } finally {
             bannerLoading = false;
             updateDownloadBtn();
@@ -680,19 +809,20 @@ import {
     async function fetchViaProxy(url, signal) {
         var target = new URL(url);
         if (!isAllowedChapterHost(target.hostname)) {
-            throw new Error('URL tidak valid. Hanya domain Baozi/TWManga yang didukung (' + target.hostname + ' ditolak).');
+            throw appError('INVALID_URL', 'Host tidak didukung: ' + target.hostname);
         }
         var timed = withTimeout(signal, REQUEST_TIMEOUT_MS);
         try {
             var res = await fetch(buildProxyUrl(url, APP_REFERER), { signal: timed.signal, cache: 'no-store' });
             if (!res.ok) {
                 var detail = await readErrorDetail(res);
-                throw new Error('HTTP ' + res.status + (detail ? ' — ' + detail : ''));
+                throw appError('HTTP_' + res.status, 'HTTP ' + res.status + (detail ? ' — ' + detail : ''));
             }
             return await res.text();
         } catch (err) {
             if (signal && signal.aborted) throw err;
-            if (timed.didTimeout()) throw new Error('Timeout saat menghubungi proxy');
+            if (timed.didTimeout()) throw appError('TIMEOUT', 'Timeout saat menghubungi proxy');
+            if (err && err.name === 'TypeError') throw appError('NETWORK', 'Koneksi ke proxy gagal');
             throw err;
         } finally { timed.cancel(); }
     }
@@ -714,12 +844,12 @@ import {
                 var html = await fetchViaProxy(url, signal);
                 return { html: html, url: url };
             } catch (err) {
-                if (err.name === 'AbortError') throw err;
+                if ((signal && signal.aborted) || err.name === 'AbortError') throw err;
                 lastErr = err;
                 log('Host gagal (' + new URL(url).hostname + '): ' + err.message + ', coba host berikutnya…', 'warn');
             }
         }
-        throw lastErr || new Error('Semua host gagal diakses.');
+        throw appError('CHAPTER_FETCH', 'Semua host gagal diakses' + (lastErr ? ' (terakhir: ' + lastErr.message + ')' : ''));
     }
     function extractChapterTitle(html) {
         try {
@@ -788,25 +918,16 @@ import {
                 try {
                     var res = await fetch(buildProxyUrl(url, APP_REFERER), { signal: timed.signal, cache: 'no-store' });
                     if (!res.ok) {
-                        var detail = '';
-                        var contentType = res.headers.get('content-type') || '';
-                        try {
-                            if (contentType.indexOf('application/json') >= 0) {
-                                var body = await res.json();
-                                detail = body.error || body.detail || '';
-                            } else {
-                                detail = (await res.text()).slice(0, 120);
-                            }
-                        } catch (e) {}
-                        throw new Error('HTTP ' + res.status + (detail ? ' — ' + detail : ''));
+                        var detail = await readErrorDetail(res);
+                        throw appError('IMAGE_HTTP', 'Proxy membalas HTTP ' + res.status + (detail ? ' — ' + detail : ''));
                     }
                     var type = res.headers.get('content-type') || '';
                     if (type && !/^image\//i.test(type) && type.indexOf('octet-stream') < 0) {
                         if (res.body) { try { await res.body.cancel(); } catch (e) {} }
-                        throw new Error('Bukan gambar (' + type + ')');
+                        throw appError('IMAGE_TYPE', 'Proxy mengembalikan data bukan gambar (' + type + ')');
                     }
                     var blob = await res.blob();
-                    if (blob.size < 100) throw new Error('File terlalu kecil');
+                    if (blob.size < 100) throw appError('IMAGE_SMALL', 'Gambar terlalu kecil');
                     var ext = extensionFromUrl(url);
                     if (await isAvifBlob(blob)) {
                         var jpeg = await avifToJpeg(blob);
@@ -815,12 +936,17 @@ import {
                     return { blob: blob, ext: ext };
                 } catch (err) {
                     if (signal && signal.aborted) throw err;
-                    lastErr = timed.didTimeout() ? new Error('Timeout') : err;
+                    if (timed.didTimeout()) lastErr = appError('IMAGE_TIMEOUT', 'Waktu habis saat mengunduh gambar');
+                    else if (err && err.name === 'TypeError') lastErr = appError('IMAGE_NETWORK', 'Koneksi ke proxy gagal');
+                    else lastErr = err;
                 } finally { timed.cancel(); }
-                if (attempt < MAX_ATTEMPTS) await delay(700 * attempt, signal);
+                if (attempt < MAX_ATTEMPTS) {
+                    log('   coba lagi ' + (attempt + 1) + '/' + MAX_ATTEMPTS + ' (' + lastErr.message + ')', 'warn');
+                    await delay(700 * attempt, signal);
+                }
             }
         }
-        throw lastErr || new Error('Gagal mengunduh gambar');
+        throw lastErr || appError('IMAGE_FAILED', 'Gagal mengunduh gambar');
     }
 
     function mapWithConcurrency(items, limit, worker) {
@@ -947,21 +1073,50 @@ import {
     // ============================================================
     // CORE DOWNLOAD
     // ============================================================
-    async function downloadAndCrop(links, signal) {
-        if (links.length > MAX_IMAGES) {
-            log('Ditemukan ' + links.length + ' gambar, dibatasi ' + MAX_IMAGES + '.', 'warn');
-            links = links.slice(0, MAX_IMAGES);
-        }
-        var zip = new JSZip();
-        var counters = { top: 0, bottom: 0, skip: 0, keep: 0, fail: 0, both: 0 };
-        var completed = 0;
-        results = new Array(links.length);
+    function countResults() {
+        var counts = { saved: 0, top: 0, bottom: 0, both: 0, keep: 0, skip: 0, fail: 0 };
+        results.forEach(function (r) {
+            if (!r) return;
+            if (r.status === 'top' || r.status === 'bottom') {
+                counts.saved++;
+                counts[r.status]++;
+                if ((r.cropTop || 0) > 0 && (r.cropBot || 0) > 0) counts.both++;
+            } else if (r.status === 'keep') {
+                counts.saved++;
+                counts.keep++;
+            } else if (r.status === 'skip') {
+                counts.skip++;
+            } else {
+                counts.fail++;
+            }
+        });
+        return counts;
+    }
+    function failedIndices() {
+        var list = [];
+        results.forEach(function (r, i) { if (r && r.status === 'fail') list.push(i); });
+        return list;
+    }
+    function logSummary() {
+        var counts = countResults();
+        log('Selesai: ' + counts.saved + ' tersimpan (atas ' + counts.top + ', bawah ' + counts.bottom +
+            ', kedua sisi ' + counts.both + ', dilewati ' + counts.skip + ', utuh ' + counts.keep + ', gagal ' + counts.fail + ')',
+            counts.fail ? 'warn' : 'ok');
+    }
 
-        await mapWithConcurrency(links, IMAGE_CONCURRENCY, async function (url, i) {
+    async function downloadAndCrop(run, indices, signal) {
+        var links = run.links;
+        if (results.length !== links.length) results = new Array(links.length);
+        var total = indices.length;
+        var completed = 0;
+
+        await mapWithConcurrency(indices, IMAGE_CONCURRENCY, async function (i) {
+            var url = links[i];
             if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError');
             var ext = extensionFromUrl(url);
             var filename = pageName(i, ext);
             log('[' + (i + 1) + '/' + links.length + '] ' + filename);
+            delete run.files[i];
             try {
                 var raw = await fetchRawImage(url, signal);
                 ext = raw.ext;
@@ -969,7 +1124,6 @@ import {
                 var img = await decodeImage(raw.blob);
                 var w = img.naturalWidth, h = img.naturalHeight;
                 if (!isAcceptableImage(img)) {
-                    counters.skip++;
                     log('   skip gambar kecil (' + w + '×' + h + ') — bukan halaman chapter', 'warn');
                     results[i] = { idx: i, name: filename, w: w, h: h, origSize: raw.blob.size || 0, finalSize: 0, status: 'skip', note: 'ukuran ' + w + '×' + h };
                     return;
@@ -979,110 +1133,195 @@ import {
                 var base = { idx: i, name: filename, w: w, h: h, origSize: raw.blob.size || 0, topScore: top.score, bottomScore: bottom.score };
 
                 if (top.isFullImageBanner && top.isBanner) {
-                    counters.skip++;
                     log('   skip banner penuh (' + top.confidence + ', skor ' + top.score.toFixed(3) + ')', 'warn');
                     results[i] = Object.assign({}, base, { finalSize: raw.blob.size || 0, status: 'skip', note: 'full-image ' + top.confidence });
-                } else {
-                    var cutTop = top.isBanner ? Math.min(top.cropHeight, BANNER_HEIGHT, Math.max(0, h - 1)) : 0;
-                    var cutBot = bottom.isBanner ? Math.min(bottom.cropHeight, BANNER_HEIGHT, Math.max(0, h - 1 - cutTop)) : 0;
-                    var finalBlob, status, note;
-                    if (cutTop || cutBot) {
-                        finalBlob = await cropBanners(img, cutTop, cutBot);
-                        if (cutTop && cutBot) {
-                            counters.both++;
-                            status = top.score >= bottom.score ? 'top' : 'bottom';
-                            note = 'atas+bawah (atas ' + top.score.toFixed(3) + ', bawah ' + bottom.score.toFixed(3) + ')';
-                        } else if (cutTop) {
-                            status = 'top';
-                            note = 'skor ' + top.score.toFixed(3) + ' ' + top.confidence;
-                        } else {
-                            status = 'bottom';
-                            note = 'skor ' + bottom.score.toFixed(3) + ' ' + bottom.confidence;
-                        }
-                        if (status === 'top') counters.top++; else counters.bottom++;
-                        ext = 'jpg';
-                        filename = pageName(i, 'jpg');
-                        log('   potong ' + (cutTop && cutBot ? 'atas+bawah' : status === 'top' ? 'atas' : 'bawah') +
-                            ' (' + note + ')', 'warn');
-                    } else {
-                        finalBlob = raw.blob;
-                        status = 'keep';
-                        note = 'di bawah ambang ' + MATCH_THRESHOLD;
-                        counters.keep++;
-                        log('   utuh (atas ' + top.score.toFixed(3) + ', bawah ' + bottom.score.toFixed(3) + ')', 'ok');
-                    }
-                    results[i] = Object.assign({}, base, {
-                        finalSize: finalBlob ? finalBlob.size || 0 : 0, status: status, note: note,
-                        cropTop: cutTop, cropBot: cutBot
-                    });
-                    if (finalBlob) zip.file(filename, finalBlob);
-                    results[i].name = filename;
+                    return;
                 }
+                var cutTop = top.isBanner ? Math.min(top.cropHeight, BANNER_HEIGHT, Math.max(0, h - 1)) : 0;
+                var cutBot = bottom.isBanner ? Math.min(bottom.cropHeight, BANNER_HEIGHT, Math.max(0, h - 1 - cutTop)) : 0;
+                var finalBlob, status, note;
+                if (cutTop || cutBot) {
+                    finalBlob = await cropBanners(img, cutTop, cutBot);
+                    if (cutTop && cutBot) {
+                        status = top.score >= bottom.score ? 'top' : 'bottom';
+                        note = 'atas+bawah (atas ' + top.score.toFixed(3) + ', bawah ' + bottom.score.toFixed(3) + ')';
+                    } else if (cutTop) {
+                        status = 'top';
+                        note = 'skor ' + top.score.toFixed(3) + ' ' + top.confidence;
+                    } else {
+                        status = 'bottom';
+                        note = 'skor ' + bottom.score.toFixed(3) + ' ' + bottom.confidence;
+                    }
+                    ext = 'jpg';
+                    filename = pageName(i, 'jpg');
+                    log('   potong ' + (cutTop && cutBot ? 'atas+bawah' : status === 'top' ? 'atas' : 'bawah') +
+                        ' (' + note + ')', 'warn');
+                } else {
+                    finalBlob = raw.blob;
+                    status = 'keep';
+                    note = 'di bawah ambang ' + MATCH_THRESHOLD;
+                    log('   utuh (atas ' + top.score.toFixed(3) + ', bawah ' + bottom.score.toFixed(3) + ')', 'ok');
+                }
+                results[i] = Object.assign({}, base, {
+                    name: filename, finalSize: finalBlob ? finalBlob.size || 0 : 0, status: status, note: note,
+                    cropTop: cutTop, cropBot: cutBot
+                });
+                if (finalBlob) run.files[i] = { name: filename, blob: finalBlob };
             } catch (err) {
                 if (err.name === 'AbortError') throw err;
-                counters.fail++;
-                log('   gagal: ' + err.message, 'err');
-                results[i] = { idx: i, name: filename, w: 0, h: 0, origSize: 0, finalSize: 0, status: 'fail', topScore: NaN, bottomScore: NaN, note: err.message };
+                var message = (err && err.message) || 'Gagal mengunduh gambar';
+                log('   gagal: ' + message, 'err');
+                results[i] = { idx: i, name: filename, w: 0, h: 0, origSize: 0, finalSize: 0, status: 'fail', topScore: NaN, bottomScore: NaN, note: message };
             } finally {
                 completed++;
-                setProgress((completed / links.length) * 90, 'Unduh ' + completed + '/' + links.length);
+                setProgress((completed / total) * 90, 'Unduh ' + completed + '/' + total);
                 renderReport();
             }
             if (IMAGE_FETCH_DELAY_MS > 0) await delay(IMAGE_FETCH_DELAY_MS, signal);
         });
+    }
 
-        log('Selesai: ' + (links.length - counters.fail - counters.skip) + ' tersimpan (atas ' + counters.top + ', bawah ' + counters.bottom +
-            ', kedua sisi ' + counters.both + ', dilewati ' + counters.skip + ', utuh ' + counters.keep + ', gagal ' + counters.fail + ')', 'ok');
-        if (completed - counters.fail - counters.skip === 0) return null;
-        log('Menyusun ZIP…');
+    function buildZipFromRun() {
+        var keys = Object.keys(lastRun.files).map(Number).sort(function (a, b) { return a - b; });
+        if (keys.length === 0) return Promise.resolve(null);
+        var zip = new JSZip();
+        keys.forEach(function (i) {
+            zip.file(lastRun.files[i].name, lastRun.files[i].blob);
+        });
+        log('Menyusun ZIP (' + keys.length + ' halaman)…');
         setProgress(95, 'Menyusun ZIP…');
         return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } },
             function (metadata) { setProgress(90 + metadata.percent * 0.1, 'Menyusun ZIP…'); });
     }
 
-    async function startDownload(event) {
-        if (event) event.preventDefault();
-        if (!navigator.onLine) { alert('Tidak ada koneksi internet.'); return; }
-        var rawUrl = urlInput.value.trim();
-        if (!rawUrl) {
-            urlInput.classList.remove('shake');
-            void urlInput.offsetWidth;
-            urlInput.classList.add('shake');
-            urlInput.focus();
-            log('Tempel URL chapter dulu.', 'warn');
+    function triggerZipDownload(zipBlob, title) {
+        var zipName = sanitizeFilename(title) + '.zip';
+        var anchor = document.createElement('a');
+        anchor.href = URL.createObjectURL(zipBlob);
+        anchor.download = zipName;
+        anchor.click();
+        setTimeout(function () { URL.revokeObjectURL(anchor.href); }, 1000);
+        log('ZIP tersimpan sebagai "' + zipName + '"', 'ok');
+        setProgress(100, 'Selesai');
+        return zipName;
+    }
+
+    function offerRetryFailed(prefix) {
+        var failed = failedIndices();
+        if (!failed.length) return;
+        showAlert('download',
+            prefix + ' ' + failed.length + ' halaman gagal diunduh. Coba ulang hanya halaman yang gagal; ZIP akan disusun ulang.',
+            { kind: 'warn', retryLabel: 'Coba halaman gagal', onRetry: retryFailedPages });
+    }
+
+    async function retryFailedPages() {
+        if (isProcessing || !lastRun || !bannerReady) return;
+        if (!navigator.onLine) {
+            log('Tidak ada koneksi internet.', 'err');
+            showAlert('download', 'Tidak ada koneksi internet. Sambungkan perangkat lalu coba lagi.', {
+                kind: 'warn', retryLabel: 'Coba lagi', onRetry: retryFailedPages
+            });
             return;
         }
-        if (!bannerReady) { alert('Templat OpenCV belum siap.'); return; }
-        if (isProcessing) return;
+        var failed = failedIndices();
+        if (!failed.length) { hideAlert('download'); return; }
+        beginProcessing(false);
+        setProgress(5, 'Mencoba ulang halaman gagal…');
+        try {
+            log('Mencoba ulang ' + failed.length + ' halaman yang gagal…');
+            await downloadAndCrop(lastRun, failed, currentAbortController.signal);
+            logSummary();
+            var zipBlob = await buildZipFromRun();
+            if (!zipBlob) throw appError('ALL_FAILED', 'Tidak ada halaman yang berhasil diunduh');
+            triggerZipDownload(zipBlob, lastRun.title);
+            if (failedIndices().length) offerRetryFailed('ZIP diperbarui, tetapi masih ada');
+            else log('Semua halaman berhasil diunduh.', 'ok');
+        } catch (err) {
+            if (err.name === 'AbortError') {
+                log('Unduhan dibatalkan.', 'err');
+            } else {
+                log('Gagal mencoba ulang: ' + ((err && err.message) || err), 'err');
+                offerRetryFailed('Masih ada');
+            }
+        } finally {
+            endProcessing();
+        }
+    }
 
+    function beginProcessing(fresh) {
         isProcessing = true;
         currentAbortController = new AbortController();
-        results = [];
-        renderReport();
+        hideAlert('download');
+        if (fresh) {
+            lastRun = null;
+            results = [];
+            renderReport();
+            logBox.textContent = '';
+        }
         downloadBtn.disabled = true;
         downloadBtn.setAttribute('aria-busy', 'true');
         downloadBtn.classList.add('loading');
         setResetButtonLabel(true);
-        logBox.textContent = '';
         showProgress(true);
-        setProgress(2, 'Menghubungi proxy…');
+        setProgress(fresh ? 2 : 5, fresh ? 'Menghubungi proxy…' : 'Mencoba ulang halaman gagal…');
         urlInput.disabled = true;
+    }
 
-        log('Memeriksa koneksi…');
-        if (!await checkRealConnection()) {
-            log('Proxy tidak terjangkau. Coba ganti Proxy 1/2 atau periksa koneksi.', 'err');
-            isProcessing = false;
-            downloadBtn.classList.remove('loading');
-            downloadBtn.removeAttribute('aria-busy');
-            setResetButtonLabel(false);
-            showProgress(false);
-            urlInput.disabled = false;
-            updateDownloadBtn();
+    function endProcessing() {
+        isProcessing = false;
+        currentAbortController = null;
+        downloadBtn.classList.remove('loading');
+        downloadBtn.removeAttribute('aria-busy');
+        setResetButtonLabel(false);
+        urlInput.disabled = false;
+        updateDownloadBtn();
+    }
+
+    async function startDownload(event) {
+        if (event && typeof event.preventDefault === 'function') event.preventDefault();
+        if (isProcessing) return;
+        if (!navigator.onLine) {
+            log('Tidak ada koneksi internet.', 'err');
+            showAlert('download', 'Tidak ada koneksi internet. Sambungkan perangkat lalu coba lagi.', {
+                kind: 'warn', retryLabel: 'Coba lagi', onRetry: startDownload
+            });
             return;
         }
-
+        var parsed = normalizeChapterInput(urlInput.value);
+        if (!parsed.ok) {
+            var problem = describeInputProblem(parsed);
+            urlInput.setAttribute('aria-invalid', 'true');
+            urlInput.classList.remove('shake');
+            void urlInput.offsetWidth;
+            urlInput.classList.add('shake');
+            urlInput.focus();
+            showAlert('input', problem);
+            log(problem, 'warn');
+            return;
+        }
+        urlInput.removeAttribute('aria-invalid');
+        urlInput.classList.remove('shake');
+        hideAlert('input');
+        if (!bannerReady) {
+            log('Templat OpenCV belum siap.', 'warn');
+            showAlert('opencv', describeDownloadError(appError('OPENCV_NOT_READY')), {
+                retryLabel: opencvReady ? 'Muat ulang templat' : 'Muat ulang OpenCV',
+                onRetry: opencvReady ? retryBannerTemplates : retryOpenCv
+            });
+            return;
+        }
+        beginProcessing(true);
+        log('Memeriksa koneksi…');
+        if (!await checkRealConnection()) {
+            log('Proxy tidak dapat dijangkau. Periksa koneksi internet lalu coba lagi.', 'err');
+            endProcessing();
+            showAlert('download', describeDownloadError(appError('PROXY_UNREACHABLE')), {
+                retryLabel: 'Coba lagi', onRetry: startDownload
+            });
+            return;
+        }
         try {
-            var candidates = convertChapterUrlCandidates(rawUrl);
+            var candidates = convertChapterUrlCandidates(parsed.url);
             log('Mengambil data chapter…');
             var fetched = await fetchChapterHtmlWithFallback(candidates, currentAbortController.signal);
             log('Data chapter diterima');
@@ -1090,28 +1329,37 @@ import {
             log('Judul: "' + chapterTitle + '"');
             var imageLinks = extractImageLinks(fetched.html, fetched.url, DOMParser);
             log(imageLinks.length + ' gambar ditemukan');
-            if (imageLinks.length === 0) throw new Error('Tidak ada gambar yang ditemukan.');
-            var zipBlob = await downloadAndCrop(imageLinks, currentAbortController.signal);
-            if (!zipBlob) throw new Error('Tidak ada gambar yang berhasil diunduh.');
-            var zipName = sanitizeFilename(chapterTitle) + '.zip';
-            var anchor = document.createElement('a');
-            anchor.href = URL.createObjectURL(zipBlob);
-            anchor.download = zipName;
-            anchor.click();
-            setTimeout(function () { URL.revokeObjectURL(anchor.href); }, 1000);
-            log('ZIP tersimpan sebagai "' + zipName + '"', 'ok');
-            setProgress(100, 'Selesai');
+            if (imageLinks.length === 0) throw appError('NO_IMAGES', 'Tidak ada gambar chapter yang ditemukan');
+            if (imageLinks.length > MAX_IMAGES) {
+                log('Ditemukan ' + imageLinks.length + ' gambar, dibatasi ' + MAX_IMAGES + '.', 'warn');
+                imageLinks = imageLinks.slice(0, MAX_IMAGES);
+            }
+            lastRun = { links: imageLinks, title: chapterTitle, files: {} };
+            results = new Array(imageLinks.length);
+            await downloadAndCrop(lastRun, imageLinks.map(function (_, i) { return i; }), currentAbortController.signal);
+            logSummary();
+            if (Object.keys(lastRun.files).length === 0) {
+                var counts = countResults();
+                if (counts.fail === 0 && counts.skip > 0) throw appError('NO_VALID_PAGES', 'Semua gambar terlalu kecil atau bukan halaman chapter');
+                throw appError('ALL_FAILED', 'Semua gambar gagal diunduh');
+            }
+            var zipBlob = await buildZipFromRun();
+            if (!zipBlob) throw appError('ALL_FAILED', 'ZIP kosong');
+            triggerZipDownload(zipBlob, chapterTitle);
+            if (failedIndices().length) offerRetryFailed('ZIP tersimpan, tetapi');
         } catch (err) {
-            if (err.name === 'AbortError') log('Unduhan dibatalkan.', 'err');
-            else log('Error: ' + err.message, 'err');
+            if (err && (err.name === 'AbortError' || (currentAbortController && currentAbortController.signal.aborted))) {
+                log('Unduhan dibatalkan.', 'err');
+            } else {
+                log('Error: ' + ((err && err.message) || err), 'err');
+                var code = err && err.code;
+                var retryable = code !== 'NO_IMAGES' && code !== 'NO_VALID_PAGES';
+                showAlert('download', describeDownloadError(err), retryable ? {
+                    retryLabel: 'Coba lagi', onRetry: startDownload
+                } : null);
+            }
         } finally {
-            isProcessing = false;
-            currentAbortController = null;
-            downloadBtn.classList.remove('loading');
-            downloadBtn.removeAttribute('aria-busy');
-            setResetButtonLabel(false);
-            urlInput.disabled = false;
-            updateDownloadBtn();
+            endProcessing();
         }
     }
 
@@ -1122,8 +1370,12 @@ import {
             return;
         }
         urlInput.value = '';
+        urlInput.removeAttribute('aria-invalid');
+        urlInput.classList.remove('shake');
+        lastRun = null;
         results = [];
         renderReport();
+        hideAlert();
         showProgress(false);
         setProgress(0, 'Progres');
         logBox.textContent = 'Siap. Tempel URL chapter lalu pilih Unduh Chapter.';
@@ -1168,23 +1420,55 @@ import {
         var issue = $('reportIssue');
         var group = $('issueGroup');
         var error = $('issueError');
-        var valid = issue.value.trim().length >= 5;
+        var length = issue.value.trim().length;
+        var valid = length >= 5 && length <= 1000;
         group.classList.toggle('error', !valid);
+        error.textContent = length > 1000 ? 'Deskripsi maksimal 1000 karakter.' : 'Isi deskripsi minimal 5 karakter.';
         error.hidden = valid;
         issue.setAttribute('aria-invalid', valid ? 'false' : 'true');
         return valid;
     }
+    function showReportFeedback(message, kind) {
+        reportFeedback.textContent = message;
+        reportFeedback.classList.toggle('ok', kind === 'ok');
+        reportFeedback.classList.toggle('err', kind !== 'ok');
+        reportFeedback.hidden = false;
+    }
+    function hideReportFeedback() {
+        reportFeedback.hidden = true;
+        reportFeedback.textContent = '';
+        reportFeedback.classList.remove('ok', 'err');
+    }
+    function resetReportValidation() {
+        $('issueGroup').classList.remove('error');
+        $('issueError').hidden = true;
+        $('reportIssue').setAttribute('aria-invalid', 'false');
+        hideReportFeedback();
+    }
     async function sendReportToDiscord(nickname, issue) {
-        var res = await fetch(reportEndpoint(), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                nickname: (nickname || 'Anonymous').substring(0, 256),
-                issue: issue.substring(0, 1024),
-                timestamp: formatTimestamp()
-            })
-        });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+        var timed = withTimeout(null, REPORT_TIMEOUT_MS);
+        try {
+            var res = await fetch(reportEndpoint(), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    nickname: (nickname || 'Anonymous').substring(0, 80),
+                    issue: issue.substring(0, 1000),
+                    timestamp: formatTimestamp()
+                }),
+                signal: timed.signal
+            });
+            if (!res.ok) {
+                var detail = await readErrorDetail(res);
+                throw appError('REPORT_HTTP', 'HTTP ' + res.status + (detail ? ' — ' + detail : ''), { status: res.status });
+            }
+        } catch (err) {
+            if (timed.didTimeout()) throw appError('TIMEOUT', 'Waktu habis saat mengirim laporan');
+            if (err && err.name === 'TypeError') throw appError('REPORT_NETWORK', 'Koneksi ke proxy gagal');
+            throw err;
+        } finally {
+            timed.cancel();
+        }
     }
     function openModal(modal, trigger) {
         lastModalTrigger = trigger;
@@ -1204,6 +1488,14 @@ import {
 
         downloadForm.addEventListener('submit', startDownload);
         resetBtn.addEventListener('click', resetUI);
+        formAlertRetry.addEventListener('click', handleAlertRetry);
+        formAlertClose.addEventListener('click', function () { hideAlert(); });
+        urlInput.addEventListener('input', function () {
+            if (urlInput.getAttribute('aria-invalid') === 'true') {
+                urlInput.removeAttribute('aria-invalid');
+                hideAlert('input');
+            }
+        });
 
         document.querySelector('.report-tools').addEventListener('click', function (e) {
             var chip = e.target.closest('.chip');
@@ -1221,28 +1513,37 @@ import {
         $('closeSettingsBtn').addEventListener('click', function () { settingsModal.close(); });
         settingsModal.addEventListener('close', function () { if (lastModalTrigger) lastModalTrigger.focus(); });
 
-        $('reportLink').addEventListener('click', function () { openModal(reportModal, $('reportLink')); });
+        $('reportLink').addEventListener('click', function () {
+            hideAlert('report');
+            resetReportValidation();
+            openModal(reportModal, $('reportLink'));
+        });
         $('closeReportBtn').addEventListener('click', function () { reportModal.close(); });
-        reportModal.addEventListener('close', function () { if (lastModalTrigger) lastModalTrigger.focus(); });
+        reportModal.addEventListener('close', function () {
+            hideReportFeedback();
+            if (lastModalTrigger) lastModalTrigger.focus();
+        });
         $('reportIssue').addEventListener('input', function () {
-            $('issueGroup').classList.remove('error');
-            $('issueError').hidden = true;
-            $('reportIssue').setAttribute('aria-invalid', 'false');
+            resetReportValidation();
         });
         $('submitReportBtn').addEventListener('click', async function () {
             if (!validateReportForm()) { $('reportIssue').focus(); return; }
             var button = $('submitReportBtn');
+            hideReportFeedback();
             button.disabled = true;
             button.setAttribute('aria-busy', 'true');
             button.textContent = 'Mengirim…';
             try {
                 await sendReportToDiscord($('reportNickname').value.trim(), $('reportIssue').value.trim());
-                alert('Laporan terkirim.');
-                reportModal.close();
                 $('reportNickname').value = '';
                 $('reportIssue').value = '';
+                resetReportValidation();
+                reportModal.close();
+                log('Laporan terkirim. Terima kasih!', 'ok');
+                showAlert('report', 'Laporan terkirim. Terima kasih!', { kind: 'ok' });
             } catch (e) {
-                alert('Gagal mengirim laporan. Periksa koneksi lalu coba lagi.');
+                showReportFeedback(describeReportError(e), 'err');
+                log('Gagal mengirim laporan: ' + ((e && e.message) || e), 'err');
             } finally {
                 button.disabled = false;
                 button.removeAttribute('aria-busy');

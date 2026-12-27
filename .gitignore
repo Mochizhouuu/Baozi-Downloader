@@ -1,4 +1,3 @@
-```gitignore
 # Compiled and build artifacts
 *.pyc
 __pycache__/
@@ -72,4 +71,11 @@ htmlcov/
 *.tar.bz2
 *.tar.xz
 *.tar.zst
-```
+
+# Node & browser test artifacts
+node_modules/
+test-results/
+playwright-report/
+blob-report/
+.playwright/
+tests/artifacts/

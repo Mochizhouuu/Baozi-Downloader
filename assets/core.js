@@ -57,6 +57,60 @@ export function isAllowedImageUrl(u) {
     } catch (e) { return false; }
 }
 
+// Validate what the user pasted before touching the network.
+export function normalizeChapterInput(inputUrl) {
+    var value = String(inputUrl || '').trim();
+    if (!value) return { ok: false, code: 'empty' };
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(value)) value = 'https://' + value;
+    var urlObj;
+    try { urlObj = new URL(value); } catch (e) { return { ok: false, code: 'format' }; }
+    if (urlObj.protocol !== 'http:' && urlObj.protocol !== 'https:') return { ok: false, code: 'format' };
+    if (!urlObj.hostname || urlObj.username || urlObj.password) return { ok: false, code: 'format' };
+    var host = urlObj.hostname.toLowerCase();
+    if (!isAllowedChapterHost(host) && RETIRED_CHAPTER_HOSTS.indexOf(host) < 0) {
+        return { ok: false, code: 'host', host: host };
+    }
+    return { ok: true, url: urlObj.href, host: host };
+}
+
+export function describeInputProblem(problem) {
+    var code = problem && problem.code;
+    if (code === 'empty') return 'Tempel URL chapter dulu.';
+    if (code === 'host') {
+        return 'Domain "' + (problem.host || 'tersebut') + '" tidak didukung. Gunakan tautan chapter dari Baozi/TWManga (twmanga.com, twbzmg.com, baozimh.com).';
+    }
+    return 'Format URL tidak valid. Contoh: https://www.twmanga.com/comic/chapter/judul/id.html';
+}
+
+export function describeDownloadError(err) {
+    var code = err && err.code;
+    var message = String((err && err.message) || '');
+    if (err && err.name === 'AbortError') return 'Unduhan dibatalkan.';
+    if (code === 'PROXY_UNREACHABLE') return 'Proxy tidak dapat dijangkau. Periksa koneksi internet lalu coba lagi.';
+    if (code === 'CHAPTER_FETCH') return 'Gagal mengambil halaman chapter. Proxy atau host sedang bermasalah; coba lagi beberapa saat.';
+    if (code === 'NO_IMAGES') return 'Tidak ada gambar chapter yang ditemukan. Pastikan tautan mengarah ke halaman chapter, bukan daftar chapter.';
+    if (code === 'ALL_FAILED') return 'Semua gambar gagal diunduh. Periksa koneksi lalu coba lagi.';
+    if (code === 'NO_VALID_PAGES') return 'Tidak ada halaman yang bisa disimpan. Semua gambar terlalu kecil atau bukan halaman chapter.';
+    if (code === 'OPENCV_NOT_READY') return 'Templat OpenCV belum siap. Muat ulang templat lalu coba lagi.';
+    if (code === 'INVALID_URL') return 'URL tidak valid. Periksa kembali tautan chapter yang ditempel.';
+    if (/timeout|waktu habis/i.test(message)) return 'Waktu habis saat menghubungi server. Coba lagi.';
+    if (/failed to fetch|networkerror|load failed/i.test(message)) return 'Koneksi ke proxy gagal. Periksa internet lalu coba lagi.';
+    return 'Terjadi kesalahan saat mengunduh. Coba lagi beberapa saat.';
+}
+
+export function describeReportError(err) {
+    var status = err && err.status;
+    var code = err && err.code;
+    if (code === 'TIMEOUT') return 'Waktu habis saat mengirim laporan. Periksa koneksi lalu coba lagi.';
+    if (!status) return 'Gagal mengirim laporan. Periksa koneksi internet lalu coba lagi.';
+    if (status === 429) return 'Terlalu banyak laporan dikirim. Tunggu sebentar lalu coba lagi.';
+    if (status === 403) return 'Laporan ditolak. Buka situs lewat domain resmi lalu coba lagi.';
+    if (status === 503) return 'Layanan laporan sedang tidak tersedia. Coba lagi nanti.';
+    if (status === 413) return 'Laporan terlalu panjang. Persingkat deskripsi lalu coba lagi.';
+    if (status === 400) return 'Laporan tidak valid. Periksa nama dan deskripsi lalu coba lagi.';
+    return 'Gagal mengirim laporan (server membalas ' + status + '). Coba lagi beberapa saat.';
+}
+
 export function chapterKeyFromPath(pathname) {
     var match = String(pathname || '').match(CHAPTER_PATH_PATTERN);
     if (!match) return null;

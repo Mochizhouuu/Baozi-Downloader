@@ -136,6 +136,17 @@
                     </div>
                 </form>
 
+                <div class="alert" id="formAlert" role="alert" hidden>
+                    <svg class="alert-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
+                    <div class="alert-body">
+                        <p class="alert-text" id="formAlertText"></p>
+                        <div class="alert-actions" id="formAlertActions" hidden>
+                            <button class="btn btn-secondary" id="formAlertRetry" type="button">Coba lagi</button>
+                        </div>
+                    </div>
+                    <button class="alert-close" id="formAlertClose" type="button" aria-label="Tutup pesan">&times;</button>
+                </div>
+
                 <div class="status-row">
                     <span class="status-chip" id="engineTag">
                         <span class="status-dot" aria-hidden="true"></span>
@@ -207,13 +218,14 @@
             <h2 class="modal-title" id="reportModalTitle">Laporkan masalah</h2>
             <div class="modal-group">
                 <label for="reportNickname">Nama panggilan <span class="optional">(opsional)</span></label>
-                <input id="reportNickname" type="text" placeholder="Nama panggilan" autocomplete="nickname" />
+                <input id="reportNickname" type="text" placeholder="Nama panggilan" autocomplete="nickname" maxlength="80" />
             </div>
             <div class="modal-group" id="issueGroup">
                 <label for="reportIssue">Masalah yang ditemukan <span class="required">(wajib)</span></label>
-                <textarea id="reportIssue" rows="4" placeholder="Jelaskan halaman atau chapter yang bermasalah…" aria-describedby="issueError" aria-invalid="false"></textarea>
+                <textarea id="reportIssue" rows="4" placeholder="Jelaskan halaman atau chapter yang bermasalah…" aria-describedby="issueError" aria-invalid="false" maxlength="1000"></textarea>
                 <p class="error-text" id="issueError" role="alert" hidden>Isi deskripsi minimal 5 karakter.</p>
             </div>
+            <p class="report-feedback" id="reportFeedback" role="alert" hidden></p>
             <div class="modal-actions">
                 <button class="btn btn-primary" id="submitReportBtn" type="button">Kirim laporan</button>
                 <button class="btn btn-secondary" id="closeReportBtn" type="button">Batal</button>
