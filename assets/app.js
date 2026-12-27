@@ -11,6 +11,11 @@ import {
     MIN_IMAGE_WIDTH,
     MIN_IMAGE_HEIGHT,
     MAX_ASPECT_RATIO,
+    formatThresholdValue,
+    isBannerMatch,
+    planBannerCrops,
+    sniffImageType,
+    mapWithConcurrency,
     isAllowedChapterHost,
     normalizeChapterInput,
     describeInputProblem,
@@ -101,26 +106,23 @@ import {
         if (root.dataset.theme === 'light' || root.dataset.theme === 'dark') return root.dataset.theme;
         return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     }
+    function syncThemeColorMeta() {
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', THEME_COLOR[effectiveTheme()]);
+    }
     function applyTheme(theme) {
         if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
         else delete root.dataset.theme;
         try { localStorage.setItem('baozi_theme', theme); } catch (e) {}
-        var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', THEME_COLOR[effectiveTheme()]);
+        syncThemeColorMeta();
     }
     themeBtn.addEventListener('click', function () {
         applyTheme(effectiveTheme() === 'dark' ? 'light' : 'dark');
     });
     if (window.matchMedia) {
-        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
-            var meta = document.querySelector('meta[name="theme-color"]');
-            if (meta && !root.dataset.theme) meta.setAttribute('content', THEME_COLOR[effectiveTheme()]);
-        });
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeColorMeta);
     }
-    (function syncThemeColor() {
-        var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta && !root.dataset.theme) meta.setAttribute('content', THEME_COLOR[effectiveTheme()]);
-    })();
+    syncThemeColorMeta();
 
     // ============================================================
     // OPENCV LOADER (local first, CDN fallbacks, retryable)
@@ -756,10 +758,7 @@ import {
             var best = scoreRegionWithTemplates(region);
             var hasShapeEvidence = best.grayScore >= 0.30 || best.edgeScore >= 0.18 || best.darkScore >= 0.28;
             var widthAcceptable = best.widthDiff <= 0.50;
-            var strongTextEvidence = best.darkScore >= 0.42 && (best.grayScore >= 0.22 || best.edgeScore >= 0.12 || best.maskScore >= 0.88);
-            var veryHighTemplateEvidence = best.maskScore >= 0.93 && best.grayScore >= 0.45;
-            var normalMatch = best.score >= MATCH_THRESHOLD && hasShapeEvidence && widthAcceptable;
-            var isBanner = normalMatch || strongTextEvidence || veryHighTemplateEvidence;
+            var isBanner = isBannerMatch(best, MATCH_THRESHOLD);
             var confidence = best.score >= 0.78 && hasShapeEvidence && widthAcceptable ? 'high' : isBanner ? 'medium' : 'low';
             return {
                 isBanner: isBanner, isFullImageBanner: false, score: best.score, maxVal: best.score,
@@ -872,13 +871,6 @@ import {
         return true;
     }
 
-    async function isAvifBlob(blob) {
-        if (blob.size < 12) return false;
-        var bytes = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
-        var tag = String.fromCharCode.apply(null, Array.from(bytes.slice(4, 8)));
-        var brand = String.fromCharCode.apply(null, Array.from(bytes.slice(8, 12)));
-        return tag === 'ftyp' && (brand === 'avif' || brand === 'avis');
-    }
     async function avifToJpeg(blob) {
         try {
             if (typeof createImageBitmap !== 'function') return null;
@@ -929,9 +921,16 @@ import {
                     var blob = await res.blob();
                     if (blob.size < 100) throw appError('IMAGE_SMALL', 'Gambar terlalu kecil');
                     var ext = extensionFromUrl(url);
-                    if (await isAvifBlob(blob)) {
+                    // Content sniffing: CDN URLs can lack an extension or end in
+                    // the wrong one (e.g. .jpg serving WebP/PNG). Trust the bytes.
+                    var head = blob.size ? new Uint8Array(await blob.slice(0, 64).arrayBuffer()) : new Uint8Array(0);
+                    var sniffed = sniffImageType(head);
+                    if (sniffed === 'avif') {
+                        ext = 'avif';
                         var jpeg = await avifToJpeg(blob);
                         if (jpeg) { blob = jpeg; ext = 'jpg'; }
+                    } else if (sniffed) {
+                        ext = sniffed;
                     }
                     return { blob: blob, ext: ext };
                 } catch (err) {
@@ -947,19 +946,6 @@ import {
             }
         }
         throw lastErr || appError('IMAGE_FAILED', 'Gagal mengunduh gambar');
-    }
-
-    function mapWithConcurrency(items, limit, worker) {
-        var index = 0;
-        async function run() {
-            while (index < items.length) {
-                var current = index++;
-                await worker(items[current], current);
-            }
-        }
-        var runners = [];
-        for (var i = 0; i < Math.min(limit, items.length); i++) runners.push(run());
-        return Promise.all(runners);
     }
 
     // ============================================================
@@ -1137,8 +1123,12 @@ import {
                     results[i] = Object.assign({}, base, { finalSize: raw.blob.size || 0, status: 'skip', note: 'full-image ' + top.confidence });
                     return;
                 }
-                var cutTop = top.isBanner ? Math.min(top.cropHeight, BANNER_HEIGHT, Math.max(0, h - 1)) : 0;
-                var cutBot = bottom.isBanner ? Math.min(bottom.cropHeight, BANNER_HEIGHT, Math.max(0, h - 1 - cutTop)) : 0;
+                // Guard against cutting both banners when that would leave
+                // too little page content (short pages / both-edge banners).
+                var cropPlan = planBannerCrops(h, top, bottom, BANNER_HEIGHT);
+                var cutTop = cropPlan.cutTop;
+                var cutBot = cropPlan.cutBot;
+                var wantedCut = top.isBanner || bottom.isBanner;
                 var finalBlob, status, note;
                 if (cutTop || cutBot) {
                     finalBlob = await cropBanners(img, cutTop, cutBot);
@@ -1159,7 +1149,7 @@ import {
                 } else {
                     finalBlob = raw.blob;
                     status = 'keep';
-                    note = 'di bawah ambang ' + MATCH_THRESHOLD;
+                    note = wantedCut ? 'crop dilewati agar konten cukup' : 'di bawah ambang ' + MATCH_THRESHOLD;
                     log('   utuh (atas ' + top.score.toFixed(3) + ', bawah ' + bottom.score.toFixed(3) + ')', 'ok');
                 }
                 results[i] = Object.assign({}, base, {
@@ -1178,7 +1168,7 @@ import {
                 renderReport();
             }
             if (IMAGE_FETCH_DELAY_MS > 0) await delay(IMAGE_FETCH_DELAY_MS, signal);
-        });
+        }, signal);
     }
 
     function buildZipFromRun() {
@@ -1406,7 +1396,7 @@ import {
         syncSettingsControls();
     }
     function syncSettingsControls() {
-        $('sensitivitySelect').value = String(MATCH_THRESHOLD);
+        $('sensitivitySelect').value = formatThresholdValue(MATCH_THRESHOLD);
     }
     function applySettingsFromModal() {
         MATCH_THRESHOLD = normalizeThreshold(parseFloat($('sensitivitySelect').value));

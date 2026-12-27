@@ -9,6 +9,7 @@ export const BANNER_HEIGHT = 200;
 export const MIN_IMAGE_WIDTH = 300;
 export const MIN_IMAGE_HEIGHT = 400;
 export const MAX_ASPECT_RATIO = 8;
+export const MIN_CONTENT_HEIGHT = 200;
 
 // Baozi rotates app subdomains; .com is the trusted core domain and
 // bzmgapp.com stays as a fallback because its TLS setup has been flaky.
@@ -71,6 +72,124 @@ export function normalizeChapterInput(inputUrl) {
         return { ok: false, code: 'host', host: host };
     }
     return { ok: true, url: urlObj.href, host: host };
+}
+
+export function formatThresholdValue(v) {
+    var n = Number(v);
+    return Number.isFinite(n) ? n.toFixed(2) : DEFAULT_MATCH_THRESHOLD.toFixed(2);
+}
+
+// Decide whether a scored banner region counts as a banner. At the strict
+// 0.70 setting the weaker dark-text override is disabled, so pages whose
+// template score is clearly below the strict threshold are left intact.
+export function isBannerMatch(scores, threshold) {
+    var s = scores || {};
+    var limit = Number.isFinite(threshold) ? threshold : DEFAULT_MATCH_THRESHOLD;
+    var gray = s.grayScore || 0, edge = s.edgeScore || 0, dark = s.darkScore || 0, mask = s.maskScore || 0;
+    var hasShapeEvidence = gray >= 0.30 || edge >= 0.18 || dark >= 0.28;
+    var widthAcceptable = s.widthDiff <= 0.50;
+    var strongTextEvidence = dark >= 0.42 && (gray >= 0.22 || edge >= 0.12 || mask >= 0.88);
+    var veryHighTemplateEvidence = mask >= 0.93 && gray >= 0.45;
+    var normalMatch = (s.score || 0) >= limit && hasShapeEvidence && widthAcceptable;
+    var overrideAllowed = limit < 0.70;
+    return Boolean(normalMatch || (overrideAllowed && strongTextEvidence) || veryHighTemplateEvidence);
+}
+
+// Plan top/bottom banner crops without cutting away too much of the page.
+// If both detected banners cannot be removed safely, only the stronger edge
+// is cropped; if even that would leave too little content, nothing is cut.
+export function planBannerCrops(height, top, bottom, bannerHeight) {
+    var maxBanner = Number.isFinite(bannerHeight) && bannerHeight > 0 ? bannerHeight : BANNER_HEIGHT;
+    var h = Number(height) || 0;
+    var topInfo = top || {};
+    var bottomInfo = bottom || {};
+    function edgeCut(info) {
+        if (!info.isBanner) return 0;
+        var wanted = Number.isFinite(info.cropHeight) ? info.cropHeight : maxBanner;
+        return Math.max(0, Math.min(wanted, maxBanner, Math.max(0, h - 1)));
+    }
+    var cutTop = edgeCut(topInfo);
+    var cutBot = edgeCut(bottomInfo);
+    if (!cutTop && !cutBot) return { cutTop: 0, cutBot: 0 };
+    var minContent = Math.max(MIN_CONTENT_HEIGHT, Math.round(h * 0.4));
+    if (h - cutTop - cutBot >= minContent) return { cutTop: cutTop, cutBot: cutBot };
+    var topFirst = (topInfo.score || 0) >= (bottomInfo.score || 0);
+    var candidates = topFirst
+        ? [{ cutTop: cutTop, cutBot: 0 }, { cutTop: 0, cutBot: cutBot }]
+        : [{ cutTop: 0, cutBot: cutBot }, { cutTop: cutTop, cutBot: 0 }];
+    for (var i = 0; i < candidates.length; i++) {
+        var c = candidates[i];
+        if ((c.cutTop || c.cutBot) && h - c.cutTop - c.cutBot >= minContent) return c;
+    }
+    return { cutTop: 0, cutBot: 0 };
+}
+
+// Identify common web image formats from magic bytes. Returns an extension
+// ('jpg', 'png', 'webp', 'gif', 'avif') or '' when unknown.
+export function sniffImageType(input) {
+    var bytes = input instanceof Uint8Array ? input : new Uint8Array(input || []);
+    if (bytes.length < 4) return '';
+    function ascii(start, end) {
+        var out = '';
+        for (var i = start; i < end && i < bytes.length; i++) out += String.fromCharCode(bytes[i]);
+        return out;
+    }
+    if (bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF) return 'jpg';
+    if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47 &&
+        bytes[4] === 0x0D && bytes[5] === 0x0A && bytes[6] === 0x1A && bytes[7] === 0x0A) return 'png';
+    if (bytes.length >= 6) {
+        var gif = ascii(0, 6);
+        if (gif === 'GIF87a' || gif === 'GIF89a') return 'gif';
+    }
+    if (bytes.length >= 12 && ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'webp';
+    if (bytes.length >= 12 && ascii(4, 8) === 'ftyp') {
+        var boxSize = ((bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3]) >>> 0;
+        var boxEnd = Math.min(bytes.length, boxSize >= 16 ? boxSize : 16, 64);
+        var major = ascii(8, 12);
+        if (major === 'avif' || major === 'avis') return 'avif';
+        for (var off = 16; off + 4 <= boxEnd; off += 4) {
+            var brand = ascii(off, off + 4);
+            if (brand === 'avif' || brand === 'avis') return 'avif';
+        }
+    }
+    return '';
+}
+
+// Run worker(item) over items with at most `limit` in flight. Every started
+// runner settles before the first error is rethrown, so background work never
+// outlives the caller's cleanup (finally / abort) block.
+export async function mapWithConcurrency(items, limit, worker, signal) {
+    var list = items || [];
+    var index = 0;
+    var firstError = null;
+    function abortError() {
+        var err = new Error('Aborted');
+        err.name = 'AbortError';
+        return err;
+    }
+    async function run() {
+        while (index < list.length) {
+            if (firstError) return;
+            if (signal && signal.aborted) {
+                if (!firstError) firstError = abortError();
+                return;
+            }
+            var current = index++;
+            try {
+                await worker(list[current], current);
+            } catch (err) {
+                if (!firstError) firstError = err;
+                return;
+            }
+        }
+    }
+    var maxRunners = Math.max(1, Math.min(limit || 1, list.length));
+    var runners = [];
+    for (var i = 0; i < maxRunners; i++) runners.push(run());
+    await Promise.all(runners.map(function (p) {
+        return p.catch(function (err) { if (!firstError) firstError = err; });
+    }));
+    if (firstError) throw firstError;
 }
 
 export function describeInputProblem(problem) {

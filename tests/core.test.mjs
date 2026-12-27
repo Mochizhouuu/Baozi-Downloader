@@ -18,6 +18,11 @@ import {
     originalWatermarkedUrl,
     parseDataIndex,
     pickFromSrcset,
+    formatThresholdValue,
+    isBannerMatch,
+    planBannerCrops,
+    sniffImageType,
+    mapWithConcurrency,
     extractImageLinks
 } from '../assets/core.js';
 import { validateTargetUrl, isAllowedHost } from '../worker/index.js';
@@ -295,4 +300,124 @@ test('service worker precache entries point to existing files', () => {
         const rel = u.replace(/^\//, '');
         assert.ok(existsSync(new URL('../' + rel, import.meta.url)), 'precached file missing: ' + rel);
     }
+});
+
+test('formatThresholdValue keeps two decimals for the settings select', () => {
+    assert.equal(formatThresholdValue(0.5), '0.50');
+    assert.equal(formatThresholdValue(0.58), '0.58');
+    assert.equal(formatThresholdValue(0.7), '0.70');
+    assert.equal(formatThresholdValue('0.50'), '0.50');
+    assert.equal(formatThresholdValue(NaN), '0.58');
+    assert.equal(formatThresholdValue(undefined), '0.58');
+});
+
+test('isBannerMatch disables the weak text override only at strict 0.70', () => {
+    const weakText = { score: 0.42, grayScore: 0.30, edgeScore: 0.05, darkScore: 0.50, maskScore: 0.50, widthDiff: 0.1 };
+    assert.equal(isBannerMatch(weakText, 0.50), true);
+    assert.equal(isBannerMatch(weakText, 0.58), true);
+    assert.equal(isBannerMatch(weakText, 0.70), false);
+
+    const normal = { score: 0.72, grayScore: 0.42, edgeScore: 0.2, darkScore: 0.1, maskScore: 0.5, widthDiff: 0.1 };
+    assert.equal(isBannerMatch(normal, 0.70), true);
+    assert.equal(isBannerMatch({ ...normal, score: 0.62 }, 0.70), false);
+    assert.equal(isBannerMatch({ ...normal, score: 0.62 }, 0.58), true);
+    assert.equal(isBannerMatch({ ...normal, widthDiff: 0.6 }, 0.58), false);
+    assert.equal(isBannerMatch({ ...normal, grayScore: 0.1, edgeScore: 0.05, darkScore: 0.1 }, 0.58), false);
+
+    const veryHigh = { score: 0.4, grayScore: 0.5, edgeScore: 0.1, darkScore: 0.1, maskScore: 0.95, widthDiff: 0.1 };
+    assert.equal(isBannerMatch(veryHigh, 0.70), true);
+    assert.equal(isBannerMatch({ ...veryHigh, maskScore: 0.9 }, 0.58), false);
+});
+
+test('planBannerCrops avoids cropping pages down to almost nothing', () => {
+    const top = (score, cropHeight = 200) => ({ isBanner: true, score, cropHeight });
+    const bot = (score, cropHeight = 200) => ({ isBanner: true, score, cropHeight });
+    assert.deepEqual(planBannerCrops(1600, top(0.8), bot(0.7)), { cutTop: 200, cutBot: 200 });
+    assert.deepEqual(planBannerCrops(400, top(0.9), bot(0.8)), { cutTop: 200, cutBot: 0 });
+    assert.deepEqual(planBannerCrops(400, top(0.6), bot(0.8)), { cutTop: 0, cutBot: 200 });
+    assert.deepEqual(planBannerCrops(400, top(0.6), top(0.6)), { cutTop: 200, cutBot: 0 });
+    assert.deepEqual(planBannerCrops(300, top(0.9, 200), bot(0, 0)), { cutTop: 0, cutBot: 0 });
+    assert.deepEqual(planBannerCrops(251, top(0.9), bot(0.9)), { cutTop: 0, cutBot: 0 });
+    assert.deepEqual(planBannerCrops(700, top(0.8), bot(0.8)), { cutTop: 200, cutBot: 200 });
+    assert.deepEqual(planBannerCrops(600, top(0.8), bot(0.8)), { cutTop: 200, cutBot: 0 });
+    assert.deepEqual(planBannerCrops(390, top(0.9, 200), bot(0.5, 120)), { cutTop: 0, cutBot: 120 });
+    assert.deepEqual(planBannerCrops(500, { isBanner: false, score: 0 }, bot(0.8)), { cutTop: 0, cutBot: 200 });
+    assert.deepEqual(planBannerCrops(1000, top(0.8, 120), bot(0.8, 150)), { cutTop: 120, cutBot: 150 });
+    assert.deepEqual(planBannerCrops(1000, undefined, undefined), { cutTop: 0, cutBot: 0 });
+});
+
+test('sniffImageType detects JPEG, PNG, GIF, WebP, and AVIF magic bytes', () => {
+    const bytes = (...parts) => new Uint8Array(parts.flatMap((p) => typeof p === 'string' ? [...p].map((c) => c.charCodeAt(0)) : p));
+    assert.equal(sniffImageType(bytes([0xFF, 0xD8, 0xFF, 0xE0], 'JFIF')), 'jpg');
+    assert.equal(sniffImageType(bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A], 'IHDR')), 'png');
+    assert.equal(sniffImageType(bytes('GIF89a', [1, 0, 1, 0])), 'gif');
+    assert.equal(sniffImageType(bytes('GIF87a', [1, 0, 1, 0])), 'gif');
+    assert.equal(sniffImageType(bytes('RIFF', [0x24, 0, 0, 0], 'WEBPVP8 ')), 'webp');
+    const ftyp = (major, ...compat) => {
+        const size = 16 + compat.length * 4;
+        return bytes([0, 0, 0, size], 'ftyp', major, [0, 0, 0, 0], ...compat);
+    };
+    assert.equal(sniffImageType(ftyp('avif', 'mif1', 'miaf')), 'avif');
+    assert.equal(sniffImageType(ftyp('mif1', 'avif')), 'avif');
+    assert.equal(sniffImageType(ftyp('avis')), 'avif');
+    assert.equal(sniffImageType(ftyp('isom', 'iso2', 'mp41')), '');
+    assert.equal(sniffImageType(new Uint8Array()), '');
+    assert.equal(sniffImageType(bytes([1, 2, 3])), '');
+    assert.equal(sniffImageType(Buffer.from([0xFF, 0xD8, 0xFF, 0xE1, 0, 0])), 'jpg');
+});
+
+test('mapWithConcurrency bounds concurrency and waits for all runners before rejecting', async () => {
+    const delays = [30, 5, 30, 30, 30];
+    let active = 0, peak = 0;
+    const seen = [];
+    const out = await mapWithConcurrency(delays, 2, async (ms, i) => {
+        active++; peak = Math.max(peak, active); seen.push(i);
+        await new Promise((r) => setTimeout(r, ms));
+        active--;
+        return i;
+    });
+    assert.ok(peak <= 2, 'peak concurrency ' + peak);
+    assert.deepEqual(seen.sort(), [0, 1, 2, 3, 4]);
+    assert.equal(active, 0);
+
+    const processed = [];
+    let live = 0;
+    await assert.rejects(
+        mapWithConcurrency([0, 1, 2, 3, 4, 5], 2, async (item, idx) => {
+            live++; processed.push(idx);
+            try {
+                await new Promise((r) => setTimeout(r, idx === 1 ? 5 : 25));
+                if (item === 1) throw new Error('boom ' + idx);
+            } finally { live--; }
+        }),
+        /boom 1/
+    );
+    assert.deepEqual(processed, [0, 1]);
+    assert.equal(live, 0);
+
+    let calls = 0;
+    const controller = new AbortController();
+    controller.abort();
+    await assert.rejects(
+        mapWithConcurrency([1, 2, 3], 2, async () => { calls++; }, controller.signal),
+        (err) => err.name === 'AbortError'
+    );
+    assert.deepEqual(await mapWithConcurrency([], 3, async () => { calls++; }), undefined);
+    assert.equal(calls, 0);
+
+    const mid = new AbortController();
+    let started = 0, liveMid = 0;
+    const p = mapWithConcurrency([1, 2, 3, 4, 5, 6], 2, async (item) => {
+        started++; liveMid++;
+        try {
+            await new Promise((resolve, reject) => {
+                const t = setTimeout(resolve, 20);
+                mid.signal.addEventListener('abort', () => { clearTimeout(t); const e = new Error('aborted'); e.name = 'AbortError'; reject(e); });
+            });
+        } finally { liveMid--; }
+    }, mid.signal);
+    setTimeout(() => mid.abort(), 5);
+    await assert.rejects(p, (err) => err.name === 'AbortError');
+    assert.equal(liveMid, 0);
+    assert.ok(started <= 2, 'started ' + started);
 });
