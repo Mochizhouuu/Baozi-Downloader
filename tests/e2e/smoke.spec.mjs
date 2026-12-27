@@ -83,20 +83,20 @@ test('tema dan sensitivitas tersimpan di localStorage', async ({ context, page }
     const html = page.locator('html');
     const meta = page.locator('meta[name="theme-color"]');
     expect(await html.getAttribute('data-theme')).toBeNull();
-    await expect(meta).toHaveAttribute('content', '#f1efec');
+    await expect(meta).toHaveAttribute('content', '#f4f1ec');
 
     await page.locator('#themeBtn').click();
     await expect(html).toHaveAttribute('data-theme', 'dark');
-    await expect(meta).toHaveAttribute('content', '#262322');
+    await expect(meta).toHaveAttribute('content', '#141210');
     expect(await page.evaluate(() => localStorage.getItem('baozi_theme'))).toBe('dark');
 
     await page.reload();
     await expect(html).toHaveAttribute('data-theme', 'dark');
-    await expect(meta).toHaveAttribute('content', '#262322');
+    await expect(meta).toHaveAttribute('content', '#141210');
 
     await page.locator('#themeBtn').click();
     await expect(html).toHaveAttribute('data-theme', 'light');
-    await expect(meta).toHaveAttribute('content', '#f1efec');
+    await expect(meta).toHaveAttribute('content', '#f4f1ec');
 
     await page.locator('#settingsBtn').click();
     await expect(page.locator('#settingsModal')).toHaveAttribute('open', '');
@@ -210,6 +210,9 @@ test('alur unduh chapter dengan proxy tiruan menghasilkan ZIP berisi halaman', a
     await expect(page.locator('#reportSummary')).toContainText('2 utuh');
     await expect(page.locator('#logBox')).toContainText('Selesai: 2 tersimpan');
     await expect(page.locator('#logBox')).toContainText('ZIP tersimpan sebagai "Chapter Uji.zip"');
+    await expect(page.locator('#formAlert')).toBeVisible();
+    await expect(page.locator('#formAlert')).toHaveClass(/\bok\b/);
+    await expect(page.locator('#formAlertText')).toContainText('tersimpan di perangkatmu');
     await expect(page.locator('#downloadBtn')).toBeEnabled();
 
     const targets = network.proxyRequests.filter((e) => e.target);

@@ -49,7 +49,7 @@ import {
     var IMAGE_FETCH_DELAY_MS = 120;
     var MAX_ATTEMPTS = 3;
     var APP_REFERER = 'https://appgb.baozimh.com/';
-    var THEME_COLOR = { light: '#f1efec', dark: '#262322' };
+    var THEME_COLOR = { light: '#f4f1ec', dark: '#141210' };
 
     // ============================================================
     // STATE + DOM
@@ -1351,8 +1351,9 @@ import {
             }
             var zipBlob = await buildZipFromRun();
             if (!zipBlob) throw appError('ALL_FAILED', 'ZIP kosong');
-            triggerZipDownload(zipBlob, chapterTitle);
+            var zipName = triggerZipDownload(zipBlob, chapterTitle);
             if (failedIndices().length) offerRetryFailed('ZIP tersimpan, tetapi');
+            else showAlert('download', 'ZIP "' + zipName + '" tersimpan di perangkatmu.', { kind: 'ok' });
         } catch (err) {
             if (err && (err.name === 'AbortError' || (currentAbortController && currentAbortController.signal.aborted))) {
                 log('Unduhan dibatalkan.', 'err');
