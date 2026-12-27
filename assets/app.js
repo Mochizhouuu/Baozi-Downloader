@@ -9,11 +9,10 @@
     // ============================================================
     // CONFIGURATION
     // ============================================================
-    var PROXY = 'https://corsproxy.saputroagusdwi0.workers.dev';
-    var PROXY_CHOICES = [
-        'https://corsproxy.apptamvan12.workers.dev',
-        'https://corsproxy.saputroagusdwi0.workers.dev'
-    ];
+    // Proxy 1 is the only supported worker: it runs the allowlisted proxy code
+    // in worker/index.js. Proxy 2 used to be an open proxy and is no longer
+    // offered in the UI.
+    var PROXY = 'https://corsproxy.apptamvan12.workers.dev';
     var MATCH_THRESHOLD = 0.58;
     var BANNER_HEIGHT = 200;
     var TEMPLATE_TIMEOUT_MS = 5000;
@@ -1235,25 +1234,17 @@
     // ============================================================
     function loadSavedSettings() {
         try {
-            var savedProxy = localStorage.getItem('baozi_proxy');
             var savedThreshold = localStorage.getItem('baozi_opencv_threshold');
-            if (savedProxy && PROXY_CHOICES.indexOf(savedProxy) >= 0) PROXY = savedProxy;
             if (savedThreshold) MATCH_THRESHOLD = normalizeThreshold(parseFloat(savedThreshold));
         } catch (e) {}
         syncSettingsControls();
     }
     function syncSettingsControls() {
-        document.querySelectorAll('input[name="proxyChoice"]').forEach(function (radio) {
-            radio.checked = radio.value === PROXY;
-        });
         $('sensitivitySelect').value = String(MATCH_THRESHOLD);
     }
     function applySettingsFromModal() {
-        var selected = document.querySelector('input[name="proxyChoice"]:checked');
-        if (selected) PROXY = selected.value;
         MATCH_THRESHOLD = normalizeThreshold(parseFloat($('sensitivitySelect').value));
         try {
-            localStorage.setItem('baozi_proxy', PROXY);
             localStorage.setItem('baozi_opencv_threshold', String(MATCH_THRESHOLD));
         } catch (e) {}
         settingsModal.close();
