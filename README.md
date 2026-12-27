@@ -123,8 +123,10 @@ ketiga-pihak. Artefak (screenshot, kandidat OG, hasil ZIP) masuk
   agar fetch service worker tetap bebas. `script-src` memakai
   `'unsafe-eval'` + `'wasm-unsafe-eval'` karena bundel resmi OpenCV.js
   (Embind) membuat wrapper lewat `Function` constructor; tanpa keduanya
-  OpenCV gagal memuat. Tidak ada `unsafe-inline`, tidak ada script
-  inline, dan `style-src` bebas inline.
+  OpenCV gagal memuat. `connect-src` membolehkan `data:` karena bootstrap
+  WASM OpenCV mengambil binary yang tertanam (fetch URI `data:`).
+  Tidak ada `unsafe-inline`, tidak ada script inline, dan
+  `style-src` bebas inline.
 - `public/opencv/opencv.js` tidak di-precache service worker (terlalu
   besar); ia di-cache on-demand oleh SW (network-first).
 - `public/googlef2130b976c45bc1e.html` adalah verifikasi Google Search

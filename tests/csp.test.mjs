@@ -73,6 +73,7 @@ test('CSP is strict but allows OpenCV WASM, JSZip, fonts, proxy and GA4', () => 
     assert.ok(csp['connect-src'].includes('https://*.google-analytics.com'));
     assert.ok(csp['connect-src'].includes('https://*.analytics.google.com'));
     assert.ok(csp['connect-src'].includes('https://*.googletagmanager.com'));
+    assert.ok(csp['connect-src'].includes('data:'), 'OpenCV embedded WASM bootstrap fetches a data: URI');
     assert.deepEqual(csp['worker-src'], ["'self'"]);
     assert.deepEqual(csp['manifest-src'], ["'self'"]);
     assert.deepEqual(csp['object-src'], ["'none'"]);
