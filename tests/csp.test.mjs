@@ -56,8 +56,8 @@ test('CSP is strict but allows OpenCV WASM, JSZip, fonts, proxy and GA4', () => 
     assert.deepEqual(csp['default-src'], ["'self'"]);
     assert.ok(csp['script-src'].includes("'self'"));
     assert.ok(csp['script-src'].includes("'wasm-unsafe-eval'"), 'OpenCV WASM needs wasm-unsafe-eval');
+    assert.ok(csp['script-src'].includes("'unsafe-eval'"), 'official OpenCV.js Embind needs Function constructor');
     assert.ok(!csp['script-src'].includes("'unsafe-inline'"));
-    assert.ok(!csp['script-src'].includes("'unsafe-eval'"));
     assert.ok(!csp['style-src'].includes("'unsafe-inline'"));
     assert.ok(csp['script-src'].includes('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'));
     assert.ok(csp['script-src'].includes('https://docs.opencv.org/4.14.0/opencv.js'));
