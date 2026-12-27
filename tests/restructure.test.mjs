@@ -46,6 +46,22 @@ test('manifest and _headers are self-consistent inside public/', () => {
     assert.doesNotMatch(headers, /saputroagusdwi0/, 'retired Proxy 2 must not be allowlisted');
 });
 
+test('OG image asset is a valid 1200x630 PNG and referenced by the metas', () => {
+    const fs = readFileSync(repo('public/og.png'));
+    const sig = fs.subarray(0, 8).toString('hex');
+    assert.equal(sig, '89504e470d0a1a0a', 'og.png must be a PNG');
+    const width = fs.readUInt32BE(16);
+    const height = fs.readUInt32BE(20);
+    assert.equal(width, 1200);
+    assert.equal(height, 630);
+    const html = readFileSync(repo('public/index.html'), 'utf8');
+    assert.match(html, /<meta property="og:image" content="https:\/\/baozidownloader\.my\.id\/og\.png" \/>/);
+    assert.match(html, /<meta name="twitter:image" content="https:\/\/baozidownloader\.my\.id\/og\.png" \/>/);
+    assert.doesNotMatch(html, /i\.ibb\.co/, 'external ibb.co OG image must be gone');
+    assert.match(html, /Baozi Downloader V5/);
+    assert.doesNotMatch(html, /Baozi Downloader V4/);
+});
+
 test('OpenCV loader tries the local 4.14.0 bundle before CDN fallbacks', () => {
     const app = readFileSync(repo('public/assets/app.js'), 'utf8');
     const block = app.match(/function opencvSources\(\)[\s\S]*?\n    \}/);

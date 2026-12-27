@@ -42,12 +42,13 @@ Situs statis disimpan di `public/` (Netlify publish dir):
 ```
 public/
   index.html        shell halaman (tanpa script inline)
-  sw.js             service worker (CACHE_NAME: baozi-v11)
+  sw.js             service worker (CACHE_NAME: baozi-v14)
   manifest.json     PWA
   _headers          header keamanan + CSP (dibaca Netlify dari publish dir)
   assets/           app.js, core.js, theme-init.js, analytics.js, CSS, ikon
   banners/          templat deteksi banner (JPG, dipakai OpenCV)
   opencv/opencv.js  OpenCV.js 4.14.0 (bundel resmi, ~11 MB)
+  og.png            kartu OG 1200x630 (digenerate ulang dengan scripts/make-og.py)
 worker/
   index.js          Cloudflare Worker: proxy allowlist + /report
   (wrangler.toml)   konfigurasi referensi — deployment MANUAL
@@ -127,6 +128,13 @@ ketiga-pihak. Artefak (screenshot, kandidat OG, hasil ZIP) masuk
   WASM OpenCV mengambil binary yang tertanam (fetch URI `data:`).
   Tidak ada `unsafe-inline`, tidak ada script inline, dan
   `style-src` bebas inline.
+### Aset OG
+- `public/og.png` adalah kartu 1200×630 (logo BD + tagline, warna persis
+  gradasi logo). Digenerate ulang bila perlu: `python3 scripts/make-og.py`
+  (Pillow + TTF lokal). `og:image`/`twitter:image` menunjuk
+  `https://baozidownloader.my.id/og.png`.
+
+### OpenCV
 - `public/opencv/opencv.js` tidak di-precache service worker (terlalu
   besar); ia di-cache on-demand oleh SW (network-first).
 - `public/googlef2130b976c45bc1e.html` adalah verifikasi Google Search

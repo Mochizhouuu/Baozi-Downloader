@@ -3,7 +3,7 @@
 Format: daftar perubahan dari atas (terbaru) ke bawah. Nomor versi mengikuti
 `package.json`.
 
-## [5.0.0] — (draft, cabang `v5`)
+## [5.0.0]
 
 ### Diberhapus
 - Opsi Proxy 2 di UI (dulu `corsproxy.saputroagusdwi0.workers.dev`).
@@ -48,6 +48,16 @@ Format: daftar perubahan dari atas (terbaru) ke bawah. Nomor versi mengikuti
   lagi, dan screenshot desktop/mobile + kandidat OG.
 - CI: `.github/workflows/ci.yml` menjalankan tes Node + Playwright
   (Chromium) dengan artefak screenshot/OG. CI tidak men-deploy apa pun.
+
+- **Redesain Tahap 3 — visual refresh "ink & jade"**: palet mengikuti
+  warna logo (latar hampir-hitam / kertas sejuk, aksen cyan→emerald).
+  CTA & progres memakai gradasi persis logo (`#49b9d1 → #50d5a1`).
+  Tipografi Space Grotesk + Inter (mono sistem), radius lebih kaku,
+  spacing compact, CTA full-width di ponsel, konfirmasi sukses unduhan,
+  catatan `noscript`.
+- **Aset OG resmi** `public/og.png` (1200×630, generator
+  `scripts/make-og.py`); `og:image`/`twitter:image` kini menunjuk
+  `https://baozidownloader.my.id/og.png` (bukan lagi ibb.co).
 
 ### Ubah
 - `public/sw.js` — `CACHE_NAME` dinaikkan menjadi `baozi-v11`, precache
