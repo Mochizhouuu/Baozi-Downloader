@@ -1,197 +1,305 @@
 // Cloudflare Worker for Baozi Downloader: allowlisted CORS proxy + /report endpoint.
 //
+// Deployment notes:
+//  - ES module worker: `export default { fetch(request, env) }`.
+//  - `DISCORD_WEBHOOK_URL` is an environment secret (Worker secret), never a literal.
+//  - Optional rate-limit bindings: `PROXY_RATE_LIMITER` and `REPORT_RATE_LIMITER`
+//    (declared in wrangler.toml). Without them the worker still runs, but without
+//    per-IP rate limiting; add the bindings in the Cloudflare dashboard if you
+//    deploy by pasting the file.
+//  - Redirects are re-validated on every hop: HTTPS only, default port, allowed host.
+//
 // Two request kinds are distinguished:
-//  - chapter HTML (appgb hosts): app credentials + generic app Referer
-//  - raw image bytes (image CDN hosts): browser-style headers + explicit
-//    ?referer=, never the app credentials (matching the working Trial Fetch
-//    worker). Redirects are re-validated against the allowlist on every hop.
+//  - chapter HTML (Baozi/TWManga hosts + appgb hosts): app headers + generic app Referer
+//  - raw image bytes (image CDN hosts): browser-style headers + explicit ?referer=,
+//    never the app credentials. Client Cookie/Authorization headers are never forwarded.
 
-const ALLOWED_TARGET_HOSTS = [
-  'twmanga.com',
-  'www.twmanga.com',
-  'app.baozimh.com',
-  'baozimh.com',
-  'www.baozimh.com',
-  'static-tw.baozimh.com'
-];
-
-const APPGB_HOST_PATTERN = /^appgb\d*\.(?:baozimh\.com|bzmgapp\.com)$/;
-const IMAGE_CDN_SUFFIXES = ['baozimh.com', 'baozicdn.com', 'bzcdn.net'];
-
-const HTML_HOSTS = new Set([
-  'baozimh.com', 'www.baozimh.com', 'app.baozimh.com',
-  'twmanga.com', 'www.twmanga.com'
-]);
-
-function isImageCdnHost(hostname) {
-  const h = String(hostname).toLowerCase();
-  if (HTML_HOSTS.has(h) || APPGB_HOST_PATTERN.test(h)) return false;
-  return IMAGE_CDN_SUFFIXES.some(suffix => h === suffix || h.endsWith('.' + suffix));
-}
-
-function isAllowedHost(hostname) {
-  const h = String(hostname).toLowerCase();
-  // Baozi rotates CDN subdomains; accept any subdomain of the registrable
-  // domains it owns, but never an unrelated or look-alike host.
-  return ALLOWED_TARGET_HOSTS.includes(h) ||
-    h.endsWith('.baozimh.com') ||
-    h.endsWith('.baozicdn.com') || h === 'baozicdn.com' ||
-    h.endsWith('.bzcdn.net') || h === 'bzcdn.net' ||
-    h.endsWith('.bzmgapp.com') ||
-    APPGB_HOST_PATTERN.test(h);
-}
-
-// Only the frontend origins below may read proxy responses. A referer coming
-// from the browser must also be one of these origins or an allowed Baozi host,
-// otherwise it is ignored and the image's own origin is used.
-const ALLOWED_ORIGINS = [
-  'https://baozidownloader.my.id',
-  'https://baozidownloader.netlify.app',
+const PRODUCTION_ORIGINS = ['https://baozidownloader.my.id'];
+const LOCAL_DEV_ORIGINS = [
   'http://localhost:8000',
   'http://127.0.0.1:8000',
   'http://localhost:5500',
   'http://127.0.0.1:5500'
 ];
 
-function corsHeadersFor(request) {
-  const origin = request.headers.get('Origin');
-  const headers = {
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
-    'Access-Control-Max-Age': '86400',
-    'Vary': 'Origin'
-  };
-  if (origin && ALLOWED_ORIGINS.includes(origin)) {
-    headers['Access-Control-Allow-Origin'] = origin;
-  }
-  return headers;
-}
+// Chapter HTML hosts. Baozi rotates appgb subdomains, handled separately.
+const HTML_HOSTS = new Set([
+  'twmanga.com', 'www.twmanga.com', 'tw.twmanga.com', 'cn.twmanga.com',
+  'twbzmg.com', 'www.twbzmg.com',
+  'baozimh.com', 'www.baozimh.com'
+]);
+const APPGB_HOST_PATTERN = /^appgb\d*\.(?:baozimh\.com|bzmgapp\.com)$/;
+// app.baozimh.com now sits behind a Cloudflare challenge; do not advertise it.
+const RETIRED_HOSTS = new Set(['app.baozimh.com']);
+// static-tw.baozimh.com is the image mirror the frontend rewrites CDN URLs to.
+const IMAGE_HOSTS = new Set(['static-tw.baozimh.com']);
+const IMAGE_CDN_SUFFIXES = ['baozicdn.com', 'bzcdn.net'];
 
-function jsonResponse(request, body, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeadersFor(request), 'Content-Type': 'application/json; charset=utf-8' }
-  });
-}
-
-function isAllowedReferer(value) {
-  try {
-    const u = new URL(value);
-    return u.protocol === 'https:' &&
-      (ALLOWED_ORIGINS.includes(u.origin) || isAllowedHost(u.hostname));
-  } catch (_) {
-    return false;
-  }
-}
+const MAX_FETCH_BYTES = 25 * 1024 * 1024;
+const FETCH_TIMEOUT_MS = 15000;
+const MIN_IMAGE_BYTES = 1024;
+const REPORT_BODY_LIMIT = 8 * 1024;
+const DISCORD_TIMEOUT_MS = 8000;
 
 // App credentials are origin-specific. They must be dropped when a redirect
 // crosses to another origin so they are never leaked to a third-party host.
 const ORIGIN_SPECIFIC_HEADERS = [
   'origin', 'referer', 'app-id', 'device-code', 'device-id',
-  'app-version', 'user-agent', 'cookie', 'authorization'
+  'app-version', 'user-agent', 'cookie', 'authorization', 'proxy-authorization'
 ];
 
-const MAX_FETCH_BYTES = 25 * 1024 * 1024;
-const FETCH_TIMEOUT_MS = 15000;
+// Upstream response headers that are safe and useful to pass through to the
+// browser. Everything else (Set-Cookie, CORS, connection, encoding, etc.) is
+// dropped and only the headers below are rebuilt by the worker.
+const PASS_THROUGH_RESPONSE_HEADERS = [
+  'content-type', 'cache-control', 'etag', 'last-modified', 'expires', 'content-language'
+];
 
-function limitResponseSize(response, maxBytes) {
-  if (!response.body) return response;
-  let received = 0;
-  const limited = new TransformStream({
-    transform(chunk, controller) {
-      received += chunk.byteLength;
-      if (received > maxBytes) {
-        controller.error(new Error(`Response too large (exceeded ${maxBytes} bytes)`));
-        return;
-      }
-      controller.enqueue(chunk);
-    }
-  });
-  return new Response(response.body.pipeThrough(limited), {
-    status: response.status,
-    statusText: response.statusText,
-    headers: response.headers
-  });
+export function getAllowedOrigins(env = {}) {
+  const origins = PRODUCTION_ORIGINS.slice();
+  if (env && String(env.ALLOW_LOCAL_DEV || '').toLowerCase() === 'true') {
+    origins.push(...LOCAL_DEV_ORIGINS);
+  }
+  return origins;
 }
 
-// fetch() with manual redirects: every hop is checked against the host
-// allowlist, method/body follow HTTP semantics, and a default timeout guards
-// every subrequest. Body size is enforced while streaming, not by trusting
-// Content-Length.
-async function safeFetch(url, options = {}, maxRedirects = 5) {
-  const hasOwnSignal = Boolean(options.signal);
-  const timeoutController = hasOwnSignal ? null : new AbortController();
-  const timeoutId = timeoutController
-    ? setTimeout(() => timeoutController.abort(), FETCH_TIMEOUT_MS)
-    : null;
+export function isImageCdnHost(hostname) {
+  const h = String(hostname).toLowerCase();
+  if (HTML_HOSTS.has(h) || APPGB_HOST_PATTERN.test(h) || RETIRED_HOSTS.has(h)) return false;
+  return IMAGE_HOSTS.has(h) || IMAGE_CDN_SUFFIXES.some(suffix => h === suffix || h.endsWith('.' + suffix));
+}
+
+export function isAllowedHost(hostname) {
+  const h = String(hostname).toLowerCase();
+  if (RETIRED_HOSTS.has(h)) return false;
+  return HTML_HOSTS.has(h) || APPGB_HOST_PATTERN.test(h) || isImageCdnHost(h);
+}
+
+export function isAllowedReferer(value, env = {}) {
+  if (typeof value !== 'string' || !value) return false;
+  try {
+    const u = new URL(value);
+    if (getAllowedOrigins(env).includes(u.origin)) return true;
+    if (u.protocol !== 'https:') return false;
+    return isAllowedHost(u.hostname);
+  } catch (_) {
+    return false;
+  }
+}
+
+export function corsHeadersFor(request, methods, env = {}) {
+  const headers = {
+    'Access-Control-Allow-Methods': methods,
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Max-Age': '86400',
+    'Vary': 'Origin'
+  };
+  const origin = request.headers.get('Origin');
+  if (origin && getAllowedOrigins(env).includes(origin)) {
+    headers['Access-Control-Allow-Origin'] = origin;
+  }
+  return headers;
+}
+
+function jsonResponse(request, env, body, status, methods, extraHeaders) {
+  const headers = corsHeadersFor(request, methods, env);
+  headers['Content-Type'] = 'application/json; charset=utf-8';
+  headers['X-Content-Type-Options'] = 'nosniff';
+  if (extraHeaders) {
+    for (const [name, value] of Object.entries(extraHeaders)) headers[name] = value;
+  }
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
+function preflightResponse(request, env, methods) {
+  const headers = corsHeadersFor(request, methods, env);
+  headers['X-Content-Type-Options'] = 'nosniff';
+  return new Response(null, { status: 204, headers });
+}
+
+// Validate a target URL and host. Used for the initial URL and every redirect hop.
+export function validateTargetUrl(value) {
+  let target;
+  try {
+    target = value instanceof URL ? value : new URL(String(value));
+  } catch (_) {
+    return { ok: false, status: 400, error: 'Invalid url parameter' };
+  }
+  if (target.protocol !== 'https:') {
+    return { ok: false, status: 400, error: 'Only HTTPS targets allowed' };
+  }
+  if (target.username || target.password) {
+    return { ok: false, status: 400, error: 'URL credentials are not allowed' };
+  }
+  if (target.port && target.port !== '443') {
+    return { ok: false, status: 400, error: 'Only the default HTTPS port (443) is allowed' };
+  }
+  const hostname = target.hostname.toLowerCase();
+  if (!isAllowedHost(hostname)) {
+    return { ok: false, status: 403, error: 'Host not allowed', hostname };
+  }
+  return { ok: true, url: target };
+}
+
+function abortError() {
+  if (typeof DOMException === 'function') {
+    return new DOMException('The operation was aborted', 'AbortError');
+  }
+  const err = new Error('The operation was aborted');
+  err.name = 'AbortError';
+  return err;
+}
+
+// Read a response body while enforcing both a byte cap and an abort signal.
+// The timeout therefore covers body streaming, not only response headers.
+async function readBodyLimited(response, maxBytes, signal) {
+  if (!response.body) return new Uint8Array(0);
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  let onAbort = null;
+  let rejectAbort = null;
+  const abortPromise = new Promise((_, reject) => { rejectAbort = reject; });
+  abortPromise.catch(() => {});
+  if (signal) {
+    onAbort = () => {
+      // Reject first: cancelling the reader can resolve a pending read with
+      // { done: true } before the abort rejection settles the race.
+      rejectAbort(abortError());
+      try { reader.cancel().catch(() => {}); } catch (_) {}
+    };
+    if (signal.aborted) onAbort();
+    else signal.addEventListener('abort', onAbort, { once: true });
+  }
+  try {
+    while (true) {
+      const { done, value } = await Promise.race([reader.read(), abortPromise]);
+      if (signal && signal.aborted) throw abortError();
+      if (done) break;
+      const chunk = value instanceof Uint8Array ? value : new Uint8Array(value);
+      total += chunk.byteLength;
+      if (total > maxBytes) {
+        try { reader.cancel().catch(() => {}); } catch (_) {}
+        const err = new Error(`Response too large (exceeded ${maxBytes} bytes)`);
+        err.code = 'TOO_LARGE';
+        throw err;
+      }
+      chunks.push(chunk);
+    }
+  } catch (err) {
+    try { reader.cancel().catch(() => {}); } catch (_) {}
+    throw err;
+  } finally {
+    if (signal && onAbort) signal.removeEventListener('abort', onAbort);
+    try { reader.releaseLock(); } catch (_) {}
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
+}
+
+// fetch() with manual redirects, an overall timeout covering headers + body, and
+// a streaming byte cap. Every redirect hop must stay HTTPS on port 443 and on
+// an allowlisted host. The body is buffered (max 25 MB) so the timer stays armed
+// until the full upstream response has arrived.
+export async function safeFetch(url, options = {}) {
+  const maxRedirects = options.maxRedirects ?? 5;
+  const timeoutMs = options.timeoutMs ?? FETCH_TIMEOUT_MS;
+  const maxBytes = options.maxBytes ?? MAX_FETCH_BYTES;
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+  const headers = new Headers(options.headers || {});
+  let currentUrl = String(url);
+  let currentMethod = options.method || 'GET';
+  let currentBody = options.body;
+  const originalOrigin = new URL(currentUrl).origin;
+  const timeoutError = () => new Error(`Upstream timed out after ${timeoutMs}ms`);
 
   try {
-    let currentUrl = url;
-    let currentMethod = options.method || 'GET';
-    let currentBody = options.body;
-    let currentHeaders = options.headers instanceof Headers
-      ? new Headers(options.headers)
-      : new Headers(options.headers || {});
-    const originalOrigin = new URL(url).origin;
-
     for (let i = 0; i <= maxRedirects; i++) {
       let res;
       try {
         res = await fetch(currentUrl, {
           method: currentMethod,
-          headers: currentHeaders,
+          headers,
           body: currentBody,
           redirect: 'manual',
-          signal: hasOwnSignal ? options.signal : timeoutController.signal
+          signal: controller.signal
         });
       } catch (err) {
-        if (err.name === 'AbortError' && !hasOwnSignal) {
-          throw new Error(`Upstream timed out after ${FETCH_TIMEOUT_MS}ms`);
-        }
+        if (timedOut) throw timeoutError();
         throw err;
       }
 
       const isRedirect = res.status >= 300 && res.status < 400;
-      if (!isRedirect) return limitResponseSize(res, MAX_FETCH_BYTES);
-      if (res.body) { try { await res.body.cancel(); } catch (_) {} }
+      if (!isRedirect) {
+        let body;
+        if (currentMethod === 'HEAD') {
+          if (res.body) { try { await res.body.cancel(); } catch (_) {} }
+          body = new Uint8Array(0);
+        } else {
+          try {
+            body = await readBodyLimited(res, maxBytes, controller.signal);
+          } catch (err) {
+            if (timedOut) throw timeoutError();
+            throw err;
+          }
+        }
+        return { status: res.status, statusText: res.statusText, headers: res.headers, body };
+      }
 
       const location = res.headers.get('location');
-      if (!location) return res;
+      if (res.body) { try { await res.body.cancel(); } catch (_) {} }
+      if (!location) {
+        // Redirect status without a Location header: return an empty final response.
+        return { status: res.status, statusText: res.statusText, headers: res.headers, body: new Uint8Array(0) };
+      }
+
       let nextUrl;
       try {
         nextUrl = new URL(location, currentUrl);
       } catch (_) {
-        throw new Error(`Invalid redirect Location: ${location}`);
+        throw new Error('Invalid redirect Location');
       }
-      if (!['http:', 'https:'].includes(nextUrl.protocol) || !isAllowedHost(nextUrl.hostname)) {
-        throw new Error(`Redirect to disallowed host blocked: ${nextUrl.hostname}`);
+      const valid = validateTargetUrl(nextUrl);
+      if (!valid.ok) {
+        throw new Error(`Redirect blocked: ${valid.error}${valid.hostname ? ` (${valid.hostname})` : ''}`);
       }
 
       if (res.status === 303 ||
           ((res.status === 301 || res.status === 302) && !['GET', 'HEAD'].includes(currentMethod))) {
         currentMethod = 'GET';
         currentBody = undefined;
-        currentHeaders.delete('content-type');
+        headers.delete('content-type');
       }
       // 307/308 keep the original method and body.
 
       if (nextUrl.origin !== originalOrigin) {
-        for (const h of ORIGIN_SPECIFIC_HEADERS) currentHeaders.delete(h);
+        for (const h of ORIGIN_SPECIFIC_HEADERS) headers.delete(h);
       }
       currentUrl = nextUrl.toString();
     }
     throw new Error('Too many redirects');
   } finally {
-    if (timeoutId) clearTimeout(timeoutId);
+    clearTimeout(timer);
   }
 }
 
-function buildRequestHeaders(targetUrl, referer, isImageRequest) {
+export function buildRequestHeaders(targetUrl, referer, isImageRequest, env = {}) {
+  const target = targetUrl instanceof URL ? targetUrl : new URL(String(targetUrl));
   if (isImageRequest) {
     // Raw image bytes: mimic the browser image request, not the app API call.
-    const safeReferer = isAllowedReferer(referer) ? referer : targetUrl.origin + '/';
+    const safeReferer = isAllowedReferer(referer, env) ? referer : target.origin + '/';
     let origin;
-    try { origin = new URL(safeReferer).origin; } catch (_) { origin = targetUrl.origin; }
+    try { origin = new URL(safeReferer).origin; } catch (_) { origin = target.origin; }
     return new Headers({
       'User-Agent': 'Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
       'Accept': 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
@@ -209,171 +317,324 @@ function buildRequestHeaders(targetUrl, referer, isImageRequest) {
     'device-code': '6ca052067aa9833084daaa6ffeba0913',
     'device-id': 'RKQ1.201217.002',
     'user-agent': 'baozimh_android/1.0.31/gb/adset',
-    'app-version': '1.0.31',
-    'Accept-Encoding': 'gzip',
-    'Connection': 'Keep-Alive'
+    'app-version': '1.0.31'
   });
 }
 
-addEventListener('fetch', event => {
-  event.respondWith(handleRequest(event.request));
-});
-
-async function handleRequest(request) {
-  const corsHeaders = corsHeadersFor(request);
-
-  if (request.method === 'OPTIONS') {
-    return new Response(null, { status: 204, headers: corsHeaders });
+function buildClientResponseHeaders(upstreamHeaders, corsHeaders) {
+  const headers = new Headers();
+  for (const name of PASS_THROUGH_RESPONSE_HEADERS) {
+    const value = upstreamHeaders.get(name);
+    if (value) headers.set(name, value);
   }
+  for (const [name, value] of Object.entries(corsHeaders)) headers.set(name, value);
+  headers.set('X-Content-Type-Options', 'nosniff');
+  return headers;
+}
 
-  const url = new URL(request.url);
-
-  // ---- Issue report: forward to the Discord webhook configured as a secret ----
-  if (url.pathname === '/report') {
-    if (request.method !== 'POST') {
-      return new Response('Method not allowed', { status: 405, headers: corsHeaders });
-    }
-    return handleReport(request, corsHeaders);
-  }
-
-  if (request.method !== 'GET') {
-    return new Response('Method not allowed', { status: 405, headers: corsHeaders });
-  }
-
-  const targetUrl = url.searchParams.get('url');
-  if (!targetUrl) {
-    return new Response('Missing url parameter', { status: 400, headers: corsHeaders });
-  }
-
-  let targetUrlObj;
+function upstreamErrorDetail(bytes, contentType) {
   try {
-    targetUrlObj = new URL(targetUrl);
+    const text = new TextDecoder().decode(bytes.subarray(0, 4096));
+    if (/application\/json/i.test(contentType)) {
+      try {
+        const parsed = JSON.parse(text);
+        const detail = parsed && (parsed.error || parsed.detail);
+        if (detail) return String(detail).slice(0, 160);
+      } catch (_) {}
+    }
+    return text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160) || 'Upstream error';
   } catch (_) {
-    return new Response('Invalid url parameter', { status: 400, headers: corsHeaders });
+    return 'Upstream error';
   }
-  if (targetUrlObj.protocol !== 'https:') {
-    return new Response('Only HTTPS targets allowed', { status: 400, headers: corsHeaders });
+}
+
+export async function enforceRateLimit(env, bindingName, keyPrefix, request) {
+  const limiter = env && env[bindingName];
+  if (!limiter || typeof limiter.limit !== 'function') {
+    return { allowed: true, configured: false };
   }
-  if (!isAllowedHost(targetUrlObj.hostname)) {
-    return jsonResponse(request, { error: 'Host not allowed', hostname: targetUrlObj.hostname }, 403);
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  try {
+    const result = await limiter.limit({ key: `${keyPrefix}:${ip}` });
+    return { allowed: !result || result.success !== false, configured: true };
+  } catch (err) {
+    console.log(JSON.stringify({
+      ts: Date.now(),
+      event: 'ratelimit_error',
+      binding: bindingName,
+      error: String((err && err.message) || err)
+    }));
+    return { allowed: true, configured: true };
+  }
+}
+
+async function handleProxy(request, env, options) {
+  const method = request.method;
+  const methods = 'GET, HEAD, OPTIONS';
+  if (method !== 'GET' && method !== 'HEAD') {
+    return jsonResponse(request, env, { error: 'Method not allowed' }, 405, methods, { Allow: methods });
   }
 
-  const referer = url.searchParams.get('referer') || '';
+  const limit = await enforceRateLimit(env, 'PROXY_RATE_LIMITER', 'proxy', request);
+  if (!limit.allowed) {
+    return jsonResponse(request, env, { error: 'Too many requests' }, 429, methods, { 'Retry-After': '60' });
+  }
+
+  const requestUrl = new URL(request.url);
+  const targetParam = requestUrl.searchParams.get('url');
+  if (!targetParam) {
+    return jsonResponse(request, env, { error: 'Missing url parameter' }, 400, methods);
+  }
+  const target = validateTargetUrl(targetParam);
+  if (!target.ok) {
+    const body = { error: target.error };
+    if (target.hostname) body.hostname = target.hostname;
+    return jsonResponse(request, env, body, target.status, methods);
+  }
+  const targetUrlObj = target.url;
+
+  const referer = requestUrl.searchParams.get('referer') || '';
   const imageHost = isImageCdnHost(targetUrlObj.hostname);
-  const isImageRequest = imageHost || url.searchParams.get('kind') === 'image';
+  const isImageRequest = imageHost || requestUrl.searchParams.get('kind') === 'image';
 
   // Keep the CDN from leaking junk: obvious cover/logo/placeholder paths are
-  // rejected up-front, and any image that comes back very small (a 1x1
-  // placeholder or a cropped logo) is dropped too.
-  if (isImageRequest && /(^|\/)(cover|logo|icon|thumb|placeholder|ad-|banner)([\/]|$)/i.test(targetUrlObj.pathname)) {
-    return jsonResponse(request, { error: 'Rejected asset path', pathname: targetUrlObj.pathname }, 400);
-  }
-  const MIN_IMAGE_BYTES = 1024; // ~1 KB: real chapter pages are far larger
-
-  const headers = buildRequestHeaders(targetUrlObj, referer, isImageRequest);
-
-  try {
-    const response = await safeFetch(targetUrlObj.toString(), { method: 'GET', headers });
-
-    if (isImageRequest) {
-      if (!response.ok) {
-        const error = await readUpstreamError(response, `HTTP ${response.status}`);
-        if (response.body) { try { await response.body.cancel(); } catch (_) {} }
-        return jsonResponse(request, { error: 'Image fetch failed', detail: error, hostname: targetUrlObj.hostname }, 502);
-      }
-      const contentType = response.headers.get('content-type') || '';
-      if (contentType && !/^image\//i.test(contentType) && !contentType.includes('octet-stream')) {
-        if (response.body) { try { await response.body.cancel(); } catch (_) {} }
-        return jsonResponse(request, {
-          error: 'Upstream did not return an image', contentType, hostname: targetUrlObj.hostname
-        }, 415);
-      }
-      const declared = parseInt(response.headers.get('content-length') || '', 10);
-      if (Number.isFinite(declared) && declared > 0 && declared < MIN_IMAGE_BYTES) {
-        if (response.body) { try { await response.body.cancel(); } catch (_) {} }
-        return jsonResponse(request, { error: 'Image too small to be a chapter page', bytes: declared }, 418);
-      }
+  // rejected up-front, and an image that actually comes back smaller than 1 KB
+  // (a placeholder or cropped logo) is dropped too.
+  if (isImageRequest) {
+    let decodedPath = targetUrlObj.pathname;
+    try { decodedPath = decodeURIComponent(decodedPath); } catch (_) {}
+    if (/(^|\/)(cover|logo|icon|thumb|placeholder|ad-|banner)(\/|$)/i.test(decodedPath)) {
+      return jsonResponse(request, env, {
+        error: 'Rejected asset path',
+        pathname: targetUrlObj.pathname
+      }, 400, methods);
     }
+  }
 
+  const headers = buildRequestHeaders(targetUrlObj, referer, isImageRequest, env);
+  let upstream;
+  try {
+    upstream = await safeFetch(targetUrlObj.toString(), {
+      method,
+      headers,
+      maxRedirects: 5,
+      timeoutMs: options.timeoutMs ?? FETCH_TIMEOUT_MS,
+      maxBytes: options.maxBytes ?? MAX_FETCH_BYTES
+    });
+  } catch (err) {
     console.log(JSON.stringify({
       ts: Date.now(),
       kind: isImageRequest ? 'image' : 'html',
       target: targetUrlObj.hostname,
-      status: response.status
+      error: String((err && err.message) || err)
     }));
-
-    const responseHeaders = new Headers(response.headers);
-    Object.entries(corsHeaders).forEach(([k, v]) => responseHeaders.set(k, v));
-    return new Response(response.body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers: responseHeaders
-    });
-  } catch (err) {
-    console.log(JSON.stringify({
-      ts: Date.now(), kind: isImageRequest ? 'image' : 'html',
-      target: targetUrlObj.hostname, error: err.message
-    }));
-    return jsonResponse(request, { error: 'Proxy error', detail: err.message }, 502);
+    return jsonResponse(request, env, { error: 'Proxy error', detail: err.message }, 502, methods);
   }
-}
 
-async function readUpstreamError(response, fallback) {
-  const contentType = response.headers.get('content-type') || '';
-  try {
-    if (contentType.includes('application/json')) {
-      const body = await response.json();
-      return body.error || body.detail || fallback;
+  const upstreamType = upstream.headers.get('content-type') || '';
+  const status = upstream.status;
+
+  if (isImageRequest) {
+    if (status < 200 || status >= 300) {
+      const detail = upstreamErrorDetail(upstream.body, upstreamType);
+      return jsonResponse(request, env, {
+        error: 'Image fetch failed', detail, hostname: targetUrlObj.hostname
+      }, 502, methods);
     }
-    return (await response.text()).slice(0, 160) || fallback;
-  } catch (_) {
-    return fallback;
+    if (upstreamType && !/^image\//i.test(upstreamType) && !/octet-stream/i.test(upstreamType)) {
+      return jsonResponse(request, env, {
+        error: 'Upstream did not return an image', contentType: upstreamType, hostname: targetUrlObj.hostname
+      }, 415, methods);
+    }
+    if (method !== 'HEAD' && upstream.body.byteLength < MIN_IMAGE_BYTES) {
+      return jsonResponse(request, env, {
+        error: 'Image too small to be a chapter page', bytes: upstream.body.byteLength, hostname: targetUrlObj.hostname
+      }, 418, methods);
+    }
   }
+
+  console.log(JSON.stringify({
+    ts: Date.now(),
+    kind: isImageRequest ? 'image' : 'html',
+    method,
+    target: targetUrlObj.hostname,
+    status
+  }));
+
+  const responseHeaders = buildClientResponseHeaders(
+    upstream.headers,
+    corsHeadersFor(request, methods, env)
+  );
+  return new Response(method === 'HEAD' ? null : upstream.body, {
+    status,
+    headers: responseHeaders
+  });
 }
 
-async function handleReport(request, corsHeaders) {
+async function readRequestBodyLimited(request, maxBytes) {
+  if (!request.body) return new Uint8Array(0);
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = value instanceof Uint8Array ? value : new Uint8Array(value);
+      total += chunk.byteLength;
+      if (total > maxBytes) {
+        try { await reader.cancel(); } catch (_) {}
+        return null;
+      }
+      chunks.push(chunk);
+    }
+  } finally {
+    try { reader.releaseLock(); } catch (_) {}
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
+}
+
+// Reports are rendered by Discord as plain text: strip control characters,
+// neutralize URL schemes so Discord cannot auto-link/embed them, and escape
+// Markdown. Mentions are separately disabled with allowed_mentions.parse = [].
+export function sanitizeForDiscord(value, maxLength) {
+  let s = (value === null || value === undefined ? '' : String(value))
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  s = s.replace(/https?:\/\//gi, (match) => (match[4] === 's' || match[4] === 'S' ? 'hxxps://' : 'hxxp://'));
+  s = s.replace(/\\/g, '\\\\').replace(/([*_~`|>\[\]()])/g, '\\$1');
+  if (s.length > maxLength) s = s.slice(0, maxLength - 1) + '…';
+  return s || '-';
+}
+
+async function handleReport(request, env, options) {
+  const methods = 'POST, OPTIONS';
+  const origin = request.headers.get('Origin') || '';
+  if (!getAllowedOrigins(env).includes(origin)) {
+    return jsonResponse(request, env, { error: 'Origin not allowed' }, 403, methods);
+  }
+
+  const limit = await enforceRateLimit(env, 'REPORT_RATE_LIMITER', 'report', request);
+  if (!limit.allowed) {
+    return jsonResponse(request, env, { error: 'Too many requests' }, 429, methods, { 'Retry-After': '60' });
+  }
+
+  const contentType = request.headers.get('content-type') || '';
+  if (!/^application\/json(?:\s*;|$)/i.test(contentType)) {
+    return jsonResponse(request, env, { error: 'Content-Type must be application/json' }, 415, methods);
+  }
+
   // DISCORD_WEBHOOK_URL is a Worker secret, never a literal in this file.
-  const webhookUrl = typeof DISCORD_WEBHOOK_URL === 'undefined' ? undefined : DISCORD_WEBHOOK_URL;
+  const webhookUrl = typeof env.DISCORD_WEBHOOK_URL === 'string' ? env.DISCORD_WEBHOOK_URL.trim() : '';
   if (!webhookUrl) {
-    return new Response('Report endpoint not configured', { status: 500, headers: corsHeaders });
+    return jsonResponse(request, env, { error: 'Report endpoint not configured' }, 503, methods);
+  }
+
+  const declaredLength = Number(request.headers.get('content-length'));
+  if (Number.isFinite(declaredLength) && declaredLength > REPORT_BODY_LIMIT) {
+    if (request.body) { try { await request.body.cancel(); } catch (_) {} }
+    return jsonResponse(request, env, { error: 'Report too large' }, 413, methods);
+  }
+
+  let raw;
+  try {
+    raw = await readRequestBodyLimited(request, REPORT_BODY_LIMIT);
+  } catch (_) {
+    return jsonResponse(request, env, { error: 'Invalid request body' }, 400, methods);
+  }
+  if (raw === null) {
+    return jsonResponse(request, env, { error: 'Report too large' }, 413, methods);
   }
 
   let payload;
   try {
-    payload = await request.json();
+    payload = JSON.parse(new TextDecoder().decode(raw));
   } catch (_) {
-    return new Response('Invalid JSON body', { status: 400, headers: corsHeaders });
+    return jsonResponse(request, env, { error: 'Invalid JSON body' }, 400, methods);
+  }
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return jsonResponse(request, env, { error: 'Invalid JSON body' }, 400, methods);
   }
 
-  const nickname = String(payload.nickname || 'Anonymous').slice(0, 256);
-  const issue = String(payload.issue || '').slice(0, 1024);
-  const timestamp = String(payload.timestamp || '').slice(0, 64);
-
-  if (issue.trim().length < 5) {
-    return new Response('Missing issue', { status: 400, headers: corsHeaders });
+  const rawIssue = typeof payload.issue === 'string' ? payload.issue.trim() : '';
+  if (rawIssue.length < 5) {
+    return jsonResponse(request, env, { error: 'Issue must be at least 5 characters' }, 400, methods);
   }
+  const rawNickname = typeof payload.nickname === 'string' ? payload.nickname.trim() : '';
+  const rawTimestamp = typeof payload.timestamp === 'string' ? payload.timestamp.trim() : '';
 
+  const nickname = sanitizeForDiscord(rawNickname || 'Anonymous', 80);
+  const issue = sanitizeForDiscord(rawIssue, 1000);
+  const timestamp = sanitizeForDiscord(rawTimestamp || '-', 64);
+
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, options.discordTimeoutMs ?? DISCORD_TIMEOUT_MS);
   try {
     const discordRes = await fetch(webhookUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        allowed_mentions: { parse: [] },
         embeds: [{
           title: 'Baozi Downloader Issue Report',
           color: 34949,
           fields: [
             { name: 'Nickname', value: nickname, inline: true },
             { name: 'Issue', value: issue },
-            { name: 'Timestamp', value: timestamp || '-', inline: true }
+            { name: 'Timestamp', value: timestamp, inline: true }
           ]
         }]
-      })
+      }),
+      signal: controller.signal
     });
+    if (discordRes.body) { try { await discordRes.body.cancel(); } catch (_) {} }
     if (!discordRes.ok) {
-      return new Response('Failed to forward report', { status: 502, headers: corsHeaders });
+      console.log(JSON.stringify({ ts: Date.now(), event: 'report_forward_failed', status: discordRes.status }));
+      return jsonResponse(request, env, { error: 'Failed to forward report' }, 502, methods);
     }
-    return new Response('OK', { status: 200, headers: corsHeaders });
+    return jsonResponse(request, env, { ok: true }, 200, methods);
   } catch (err) {
-    return new Response(`Report error: ${err.message}`, { status: 500, headers: corsHeaders });
+    console.log(JSON.stringify({
+      ts: Date.now(),
+      event: 'report_forward_error',
+      error: timedOut ? 'timeout' : 'network'
+    }));
+    return jsonResponse(request, env, { error: 'Failed to forward report' }, 502, methods);
+  } finally {
+    clearTimeout(timer);
   }
 }
+
+export async function handleRequest(request, env = {}, options = {}) {
+  const url = new URL(request.url);
+  const path = url.pathname;
+  if (path === '/report') {
+    if (request.method === 'OPTIONS') return preflightResponse(request, env, 'POST, OPTIONS');
+    if (request.method !== 'POST') {
+      return jsonResponse(request, env, { error: 'Method not allowed' }, 405, 'POST, OPTIONS', { Allow: 'POST, OPTIONS' });
+    }
+    return handleReport(request, env, options);
+  }
+  if (path === '/') {
+    if (request.method === 'OPTIONS') return preflightResponse(request, env, 'GET, HEAD, OPTIONS');
+    return handleProxy(request, env, options);
+  }
+  return jsonResponse(request, env, { error: 'Not found' }, 404, 'GET, HEAD, OPTIONS');
+}
+
+export default {
+  async fetch(request, env) {
+    return handleRequest(request, env);
+  }
+};

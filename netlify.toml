@@ -1,0 +1,6 @@
+# Static frontend only. Worker deployment is manual and separate from Netlify:
+# see worker/index.js, wrangler.toml, and README.md.
+[build]
+  publish = "public"
+
+# public/_headers is picked up from the publish directory.

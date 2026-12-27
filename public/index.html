@@ -6,39 +6,39 @@
     <meta name="color-scheme" content="light dark" />
     <meta name="google-site-verification" content="kFLYu8Axe7YiwnSpx4LcLcLgCBHwXyrxurCQhYi7dndMI" />
 
-    <title>Baozi Downloader V4 - Download Manga Chapters Without Watermark</title>
-    <meta name="title" content="Baozi Downloader V4 - Download Manga Chapters Without Watermark" />
+    <title>Baozi Downloader V5 - Download Manga Chapters Without Watermark</title>
+    <meta name="title" content="Baozi Downloader V5 - Download Manga Chapters Without Watermark" />
     <meta name="description" content="Download manga chapters from Baozi / TWManga without watermark. Free, fast, and ad-free. Powered by OpenCV for automatic banner detection." />
     <meta name="keywords" content="baozi downloader, twmanga download, download manga, manga without watermark, baozimh, download manga chapter, manga downloader, opencv banner removal" />
     <meta name="author" content="Mochizhouuu" />
     <meta name="robots" content="index, follow" />
-    <meta name="application-name" content="Baozi Downloader V4" />
+    <meta name="application-name" content="Baozi Downloader V5" />
     <link rel="canonical" href="https://baozidownloader.my.id/" />
 
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://baozidownloader.my.id/" />
-    <meta property="og:title" content="Baozi Downloader V4 - Download Manga Chapters Without Watermark" />
+    <meta property="og:title" content="Baozi Downloader V5 - Download Manga Chapters Without Watermark" />
     <meta property="og:description" content="Download manga chapters from Baozi / TWManga without watermark. Free, fast, and ad-free." />
-    <meta property="og:image" content="https://i.ibb.co/xSr4QZnF/17755536348f44.png" />
+    <meta property="og:image" content="https://baozidownloader.my.id/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="https://baozidownloader.my.id/" />
-    <meta name="twitter:title" content="Baozi Downloader V4 - Download Manga Chapters Without Watermark" />
+    <meta name="twitter:title" content="Baozi Downloader V5 - Download Manga Chapters Without Watermark" />
     <meta name="twitter:description" content="Download manga chapters from Baozi / TWManga without watermark. Free, fast, and ad-free." />
-    <meta name="twitter:image" content="https://i.ibb.co/xSr4QZnF/17755536348f44.png" />
+    <meta name="twitter:image" content="https://baozidownloader.my.id/og.png" />
 
     <script type="application/ld+json">
         {
             "@context": "https://schema.org",
             "@type": "WebApplication",
-            "name": "Baozi Downloader V4",
+            "name": "Baozi Downloader V5",
             "description": "Download manga chapters from Baozi / TWManga without watermark. Powered by OpenCV for automatic banner detection.",
             "applicationCategory": "MultimediaApplication",
             "operatingSystem": "All",
             "browserRequirements": "Requires JavaScript",
-            "softwareVersion": "4",
+            "softwareVersion": "5",
             "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
             "author": { "@type": "Person", "name": "Mochizhouuu" },
             "url": "https://baozidownloader.my.id/"
@@ -60,18 +60,11 @@
     <link rel="icon" type="image/png" sizes="512x512" href="assets/android-chrome-512x512.png" />
 
     <!-- Stored theme is applied before the stylesheet so there is no flash. -->
-    <script>
-        (function () {
-            try {
-                var t = localStorage.getItem('baozi_theme');
-                if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
-            } catch (e) {}
-        })();
-    </script>
+    <script src="assets/theme-init.js"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="assets/tokens.css" />
     <link rel="stylesheet" href="assets/styles.css" />
 
@@ -79,13 +72,8 @@
         integrity="sha512-XMVd28F1oH/O71fzwBnV7HucLxVwtxf26XV8P4wPk26EDxuGZ91N8bsOttmnomcCD3CS5ZMRL50H0GgOHvegtg=="
         crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-DKYQFJTSB6"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag() { dataLayer.push(arguments); }
-        gtag('js', new Date());
-        gtag('config', 'G-DKYQFJTSB6');
-    </script>
-    <script src="assets/app.js" defer></script>
+    <script src="assets/analytics.js"></script>
+    <script type="module" src="assets/app.js"></script>
 </head>
 <body>
     <a class="skip-link" href="#main">Lewati ke konten utama</a>
@@ -113,11 +101,18 @@
         </div>
 
         <header class="site-head">
-            <h1 class="title">Baozi Downloader<span class="version-tag">V4</span></h1>
+            <h1 class="title">Baozi Downloader<span class="version-tag">V5</span></h1>
             <p class="subtitle">Unduh chapter Baozi &amp; TWManga tanpa watermark, langsung di browser.</p>
         </header>
 
         <main id="main">
+            <noscript>
+                <div class="noscript-note" role="note">
+                    <strong>JavaScript nonaktif.</strong> Situs ini mengunduh dan memotong banner langsung
+                    di browser, jadi membutuhkan JavaScript untuk bekerja.
+                </div>
+            </noscript>
+
             <section class="panel" aria-labelledby="formHeading">
                 <form id="downloadForm" novalidate>
                     <label class="panel-label" for="chapterUrl" id="formHeading">URL chapter</label>
@@ -135,6 +130,17 @@
                         </button>
                     </div>
                 </form>
+
+                <div class="alert" id="formAlert" role="alert" hidden>
+                    <svg class="alert-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
+                    <div class="alert-body">
+                        <p class="alert-text" id="formAlertText"></p>
+                        <div class="alert-actions" id="formAlertActions" hidden>
+                            <button class="btn btn-secondary" id="formAlertRetry" type="button">Coba lagi</button>
+                        </div>
+                    </div>
+                    <button class="alert-close" id="formAlertClose" type="button" aria-label="Tutup pesan">&times;</button>
+                </div>
 
                 <div class="status-row">
                     <span class="status-chip" id="engineTag">
@@ -186,11 +192,6 @@
     <dialog class="modal" id="settingsModal" aria-labelledby="settingsTitle">
         <div class="modal-inner">
             <h2 class="modal-title" id="settingsTitle">Pengaturan</h2>
-            <fieldset class="modal-group">
-                <legend>Proxy server</legend>
-                <label class="radio-row"><input type="radio" name="proxyChoice" value="https://corsproxy.apptamvan12.workers.dev" /> Proxy 1</label>
-                <label class="radio-row"><input type="radio" name="proxyChoice" value="https://corsproxy.saputroagusdwi0.workers.dev" checked /> Proxy 2</label>
-            </fieldset>
             <div class="modal-group">
                 <label for="sensitivitySelect">Sensitivitas deteksi banner</label>
                 <select id="sensitivitySelect">
@@ -212,13 +213,14 @@
             <h2 class="modal-title" id="reportModalTitle">Laporkan masalah</h2>
             <div class="modal-group">
                 <label for="reportNickname">Nama panggilan <span class="optional">(opsional)</span></label>
-                <input id="reportNickname" type="text" placeholder="Nama panggilan" autocomplete="nickname" />
+                <input id="reportNickname" type="text" placeholder="Nama panggilan" autocomplete="nickname" maxlength="80" />
             </div>
             <div class="modal-group" id="issueGroup">
                 <label for="reportIssue">Masalah yang ditemukan <span class="required">(wajib)</span></label>
-                <textarea id="reportIssue" rows="4" placeholder="Jelaskan halaman atau chapter yang bermasalah…" aria-describedby="issueError" aria-invalid="false"></textarea>
+                <textarea id="reportIssue" rows="4" placeholder="Jelaskan halaman atau chapter yang bermasalah…" aria-describedby="issueError" aria-invalid="false" maxlength="1000"></textarea>
                 <p class="error-text" id="issueError" role="alert" hidden>Isi deskripsi minimal 5 karakter.</p>
             </div>
+            <p class="report-feedback" id="reportFeedback" role="alert" hidden></p>
             <div class="modal-actions">
                 <button class="btn btn-primary" id="submitReportBtn" type="button">Kirim laporan</button>
                 <button class="btn btn-secondary" id="closeReportBtn" type="button">Batal</button>

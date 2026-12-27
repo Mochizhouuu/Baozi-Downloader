@@ -1,13 +1,16 @@
-// Service worker for Baozi Downloader V4.
+// Service worker for Baozi Downloader V5.
 // Bump CACHE_NAME whenever index.html or any precached asset changes, so old
 // UI files are not served from a stale cache after a Netlify deploy.
-const CACHE_NAME = 'baozi-v10';
+const CACHE_NAME = 'baozi-v14';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
   '/assets/tokens.css',
   '/assets/styles.css',
+  '/assets/theme-init.js',
+  '/assets/analytics.js',
+  '/assets/core.js',
   '/assets/app.js',
   '/assets/favicon.ico',
   '/assets/favicon-16x16.png',
@@ -20,8 +23,8 @@ const PRECACHE_ASSETS = [
   '/banners/banner_800.jpg',
   '/banners/banner_1280.jpg',
   '/banners/banner_2000.jpg',
-  // opencv/opencv.js is deliberately NOT precached (9.5 MB); it is cached
-  // on demand by the network-first branch below.
+  // opencv/opencv.js is deliberately NOT precached (large WASM bundle); it is
+  // cached on demand by the network-first branch below.
   'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'
 ];
 

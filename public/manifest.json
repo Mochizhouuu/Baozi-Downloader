@@ -1,14 +1,14 @@
 {
   "id": "/?source=pwa",
-  "name": "Baozi Downloader V4",
-  "short_name": "BD V4",
+  "name": "Baozi Downloader V5",
+  "short_name": "BD V5",
   "description": "Download chapter komik dari Baozi / TWManga tanpa watermark",
   "lang": "id",
   "start_url": "/",
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone"],
-  "theme_color": "#f1efec",
-  "background_color": "#f1efec",
+  "theme_color": "#0a0c0c",
+  "background_color": "#0a0c0c",
   "orientation": "any",
   "categories": ["utilities", "productivity"],
   "icons": [
