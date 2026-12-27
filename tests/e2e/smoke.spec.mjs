@@ -260,7 +260,9 @@ test('kegagalan proxy menampilkan error dan tombol coba lagi memulihkan unduhan'
     await page.locator('#formAlertRetry').click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe('Chapter Ulang.zip');
-    await expect(alert).toBeHidden();
+    await expect(alert).toBeVisible();
+    await expect(alert).toHaveClass(/\bok\b/);
+    await expect(page.locator('#formAlertText')).toContainText('tersimpan di perangkatmu');
     await expect(page.locator('#logBox')).toContainText('Selesai: 2 tersimpan');
     expect(await health.cspViolations()).toEqual([]);
     expect(health.pageErrors).toEqual([]);
