@@ -38,6 +38,9 @@ import {
     var PROXY = PROXY_URL;
     var MATCH_THRESHOLD = DEFAULT_MATCH_THRESHOLD;
     var TEMPLATE_TIMEOUT_MS = 5000;
+    var OPENCV_LOCAL_TIMEOUT_MS = 30000;
+    var OPENCV_REMOTE_TIMEOUT_MS = 30000;
+    var OPENCV_RUNTIME_TIMEOUT_MS = 30000;
     var REQUEST_TIMEOUT_MS = 20000;
     var REPORT_TIMEOUT_MS = 12000;
     var WIDTH_MATCH_TOLERANCE = 0.25;
@@ -127,12 +130,14 @@ import {
     // ============================================================
     // OPENCV LOADER (local first, CDN fallbacks, retryable)
     // ============================================================
+    // Keep the primary fallback on the same OpenCV major/minor version as the
+    // vendored copy (public/opencv/opencv.js). The older CDN build is only a
+    // last-resort fallback if docs.opencv.org/4.14.0 is unavailable.
     function opencvSources() {
         return [
             'opencv/opencv.js',
-            'https://docs.opencv.org/4.8.0/opencv.js',
-            'https://docs.opencv.org/4.7.0/opencv.js',
-            'https://docs.opencv.org/4.6.0/opencv.js'
+            'https://docs.opencv.org/4.14.0/opencv.js',
+            'https://docs.opencv.org/4.8.0/opencv.js'
         ];
     }
     function startOpenCvLoad() {
@@ -151,19 +156,27 @@ import {
             var script = document.createElement('script');
             script.async = true;
             script.src = loadUrl;
-            var timer = setTimeout(function () { script.onerror(); }, local ? 8000 : 60000);
+            var settled = false;
+            var timer = null;
+            function fail() {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                if (script.parentNode) script.parentNode.removeChild(script);
+                log('Gagal memuat ' + (local ? 'OpenCV lokal' : 'OpenCV dari CDN') + ', mencoba sumber berikutnya…', 'warn');
+                attempt++;
+                if (attempt < sources.length) tryLoad(sources[attempt]);
+                else { opencvLoading = false; onOpenCvFailed(); }
+            }
+            timer = setTimeout(fail, local ? OPENCV_LOCAL_TIMEOUT_MS : OPENCV_REMOTE_TIMEOUT_MS);
             script.onload = function () {
+                if (settled) return;
+                settled = true;
                 clearTimeout(timer);
                 opencvLoading = false;
                 onOpenCvLoaded();
             };
-            script.onerror = function () {
-                clearTimeout(timer);
-                if (script.parentNode) script.parentNode.removeChild(script);
-                attempt++;
-                if (attempt < sources.length) tryLoad(sources[attempt]);
-                else { opencvLoading = false; onOpenCvFailed(); }
-            };
+            script.onerror = fail;
             document.head.appendChild(script);
         }
         tryLoad(sources[0]);
@@ -183,7 +196,10 @@ import {
                 loadBannerReferences();
             };
         }
+        // 4.14 initialises WASM more slowly on phones, so wait up to 30 s
+        // for cv.Mat to become usable before reporting a failure.
         var tries = 0;
+        var maxTries = Math.ceil(OPENCV_RUNTIME_TIMEOUT_MS / 100);
         var timer = setInterval(function () {
             if (typeof cv !== 'undefined' && cv.Mat && usable()) {
                 clearInterval(timer);
@@ -192,9 +208,9 @@ import {
                     log('OpenCV siap.', 'ok');
                     loadBannerReferences();
                 }
-            } else if (++tries > 200) {
+            } else if (++tries > maxTries) {
                 clearInterval(timer);
-                onOpenCvFailed();
+                if (!opencvReady) onOpenCvFailed();
             }
         }, 100);
     }

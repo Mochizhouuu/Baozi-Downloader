@@ -21,8 +21,8 @@ const PRECACHE_ASSETS = [
   '/banners/banner_800.jpg',
   '/banners/banner_1280.jpg',
   '/banners/banner_2000.jpg',
-  // opencv/opencv.js is deliberately NOT precached (9.5 MB); it is cached
-  // on demand by the network-first branch below.
+  // opencv/opencv.js is deliberately NOT precached (large WASM bundle); it is
+  // cached on demand by the network-first branch below.
   'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'
 ];
 

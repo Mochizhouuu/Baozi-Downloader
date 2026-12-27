@@ -45,3 +45,13 @@ test('manifest and _headers are self-consistent inside public/', () => {
     assert.match(headers, /^\/index\.html$/m);
     assert.doesNotMatch(headers, /saputroagusdwi0/, 'retired Proxy 2 must not be allowlisted');
 });
+
+test('OpenCV loader tries the local 4.14.0 bundle before CDN fallbacks', () => {
+    const app = readFileSync(repo('public/assets/app.js'), 'utf8');
+    const block = app.match(/function opencvSources\(\)[\s\S]*?\n    \}/);
+    assert.ok(block, 'opencvSources() missing');
+    assert.match(block[0], /'opencv\/opencv\.js'/);
+    assert.match(block[0], /https:\/\/docs\.opencv\.org\/4\.14\.0\/opencv\.js/);
+    assert.ok(block[0].indexOf('4.14.0') < block[0].indexOf('4.8.0'), '4.14.0 must be the primary CDN fallback');
+    assert.ok(readFileSync(repo('public/opencv/opencv.js'), 'utf8').length > 10_000_000, 'vendored OpenCV.js looks truncated');
+});
