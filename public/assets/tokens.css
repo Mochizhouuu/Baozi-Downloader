@@ -1,10 +1,12 @@
 /*
- * Baozi Downloader design tokens — "ink & ember" refresh (Tahap 3).
+ * Baozi Downloader design tokens — "ink & jade" (redesain Tahap 3).
  *
- * Bahasa visual lama (Trial Fetch pastel krem + titik) diganti:
- * kertas hangat yang lebih tajam, aksen ember (vermillion) untuk aksi,
- * biru-teal untuk fokus/info, panel log gelap di kedua tema, bentuk
- * lebih kaku (radius 10/14px), dan spacing yang lebih rapat.
+ * Warna mengikuti logo "BD" (android-chrome-512x512.png): monogram
+ * gradasi cyan -> emerald di atas latar hitam. Bahasa visual:
+ * - Tema gelap: hampir-hitam sejuk (#0a0c0c), teks pucat, aksen jade.
+ * - Tema terang: putih sejuk, tinta gelap, aksen jade yang sama.
+ * - CTA & progres memakai gradasi logo (--grad), teks gelap di atasnya.
+ * - Panel log selalu gelap (terminal) di kedua tema.
  *
  * Font: Space Grotesk (display) + Inter (body). Mono memakai stack
  * sistem — tidak ada unduhan font ketiga.
@@ -13,44 +15,47 @@
 :root {
   color-scheme: light dark;
 
-  /* ---- Light: warm paper, ink text, ember CTA ---- */
-  --bg: #f4f1ec;
-  --surface: #fffdfa;        /* kartu */
-  --surface-2: #e9e4da;      /* latar chip/badge */
-  --surface-hover: #f0ece4;
-  --text: #211f1c;
-  --text-muted: #6d675e;
-  --border: #d6d0c4;
-  --border-strong: #8f887b;
-  --accent: #2f6f8f;
-  --accent-hover: #285f78;
+  /* ---- Light: cool paper, ink text, jade accents ---- */
+  --bg: #f3f5f5;
+  --surface: #ffffff;
+  --surface-2: #e5ecec;
+  --surface-hover: #eef4f3;
+  --text: #17211f;
+  --text-muted: #5d6b68;
+  --border: #cfd8d6;
+  --border-strong: #8fa09c;
+  --accent: #0fa3b8;
+  --accent-hover: #0c8a9d;
   --accent-contrast: #ffffff;
-  --accent-soft: #dcebf2;
-  --cta: #c2452a;            /* ember */
-  --cta-hover: #a83a22;
-  --cta-contrast: #ffffff;
-  --pink: #f4cfda;
-  --pink-deep: #d995ad;
-  --yellow: #f5e3a8;
-  --blue: #cfe6f2;
-  --green-soft: #cfe6cf;
-  --yellow-soft: #f5e3a8;
-  --danger-soft: #f2c4bd;
-  --on-pastel: #2a2724;
-  --title-color: #211f1c;
+  --accent-soft: #d8f0f2;
+  --grad-a: #17b6cf;          /* cyan logo */
+  --grad-b: #34d399;          /* emerald logo */
+  --grad: linear-gradient(135deg, var(--grad-a), var(--grad-b));
+  --cta: #0fa3b8;            /* fallback solid bila gradasi tak didukung */
+  --cta-hover: #0c8a9d;
+  --cta-contrast: #081414;   /* tinta gelap di atas gradasi */
+  --pink: #d8f0f2;
+  --pink-deep: #0fa3b8;
+  --yellow: #f0f4d8;
+  --blue: #cfeef7;
+  --green-soft: #d9f0e2;
+  --yellow-soft: #f4eec8;
+  --danger-soft: #f6d3d0;
+  --on-pastel: #14201d;
+  --title-color: #17211f;
   --title-shadow: none;
-  --success: #2e7d4f;
-  --warning: #8a5a12;
-  --danger: #a83232;
-  --disabled-bg: #e8e4dc;
-  --disabled-text: #98918a;
-  --focus-ring: #2f6f8f;
-  --log-bg: #1f1c19;
-  --log-text: #e8e4dc;
-  --log-ok: #7fc79a;
-  --log-warn: #e0b45e;
-  --log-err: #f08a80;
-  --overlay: rgba(24, 21, 18, 0.5);
+  --success: #1f9d63;
+  --warning: #8a6d10;
+  --danger: #c23b32;
+  --disabled-bg: #e5ecec;
+  --disabled-text: #9aa8a4;
+  --focus-ring: #0fa3b8;
+  --log-bg: #101414;
+  --log-text: #dcebe6;
+  --log-ok: #34d399;
+  --log-warn: #f5c96b;
+  --log-err: #f0716a;
+  --overlay: rgba(10, 15, 15, 0.5);
 
   /* Spacing: 4px base grid. */
   --space-1: 0.25rem;
@@ -86,8 +91,8 @@
   --control-pad-x: 1rem;
   --icon-size: 1.25rem;
   --icon-gap: 0.5rem;
-  --shadow-1: 0 1px 2px rgba(30, 25, 20, 0.05), 0 8px 20px rgba(30, 25, 20, 0.06);
-  --shadow-2: 0 12px 32px rgba(20, 16, 12, 0.28);
+  --shadow-1: 0 1px 2px rgba(8, 20, 20, 0.05), 0 8px 20px rgba(8, 20, 20, 0.06);
+  --shadow-2: 0 12px 32px rgba(5, 15, 15, 0.28);
 
   --measure: 68ch;
   --container: 40rem;
@@ -98,87 +103,93 @@
   --dur-2: 220ms;
 }
 
-/* Dark theme: warm near-black, ember jadi lebih terang, chip pastel
-   menjadi nada gelap dengan teks terang. */
+/* Dark theme: near-black sejuk selaras latar logo, gradasi jade lebih
+   menyala, chip pastel menjadi nada gelap dengan teks terang. */
 :root[data-theme="dark"] {
-  --bg: #141210;
-  --surface: #1f1c19;
-  --surface-2: #2b2723;
-  --surface-hover: #332f2a;
-  --text: #ece7df;
-  --text-muted: #a19a8f;
-  --border: #3a352f;
-  --border-strong: #6e675d;
-  --accent: #7cc0dd;
-  --accent-hover: #95cbe2;
-  --accent-contrast: #0f2530;
-  --accent-soft: #22404d;
-  --cta: #f0855a;
-  --cta-hover: #f59a75;
-  --cta-contrast: #2b130b;
-  --pink: #5d3a4a;
-  --pink-deep: #b06a8b;
-  --yellow: #6b5a2a;
-  --blue: #2c4c5c;
-  --green-soft: #3d5c44;
-  --yellow-soft: #5c4d24;
-  --danger-soft: #5c3434;
-  --on-pastel: #f3efe9;
-  --title-color: #f0ece5;
+  --bg: #0a0c0c;
+  --surface: #121616;
+  --surface-2: #1d2323;
+  --surface-hover: #232b2a;
+  --text: #f2f6f5;
+  --text-muted: #9fb0ac;
+  --border: #2a3231;
+  --border-strong: #4a5553;
+  --accent: #2fd4e6;
+  --accent-hover: #4fdcec;
+  --accent-contrast: #06272e;
+  --accent-soft: #123a42;
+  --grad-a: #17b6cf;
+  --grad-b: #34d399;
+  --grad: linear-gradient(135deg, var(--grad-a), var(--grad-b));
+  --cta: #17b6cf;
+  --cta-hover: #12a0b8;
+  --cta-contrast: #081414;
+  --pink: #123a42;
+  --pink-deep: #35c4d8;
+  --yellow: #4d452a;
+  --blue: #123a45;
+  --green-soft: #1d4030;
+  --yellow-soft: #3d3a20;
+  --danger-soft: #4a2320;
+  --on-pastel: #eef4f2;
+  --title-color: #f2f6f5;
   --title-shadow: none;
-  --success: #7fc79a;
-  --warning: #e0b45e;
-  --danger: #f08a80;
-  --disabled-bg: #2b2723;
-  --disabled-text: #8a8378;
-  --focus-ring: #7cc0dd;
-  --log-bg: #100e0c;
-  --log-text: #e8e4dc;
-  --log-ok: #7fc79a;
-  --log-warn: #e0b45e;
-  --log-err: #f08a80;
-  --overlay: rgba(0, 0, 0, 0.65);
+  --success: #34d399;
+  --warning: #f5c96b;
+  --danger: #f0716a;
+  --disabled-bg: #1d2323;
+  --disabled-text: #7d8a87;
+  --focus-ring: #2fd4e6;
+  --log-bg: #050707;
+  --log-text: #dcebe6;
+  --log-ok: #34d399;
+  --log-warn: #f5c96b;
+  --log-err: #f0716a;
+  --overlay: rgba(0, 0, 0, 0.7);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #141210;
-    --surface: #1f1c19;
-    --surface-2: #2b2723;
-    --surface-hover: #332f2a;
-    --text: #ece7df;
-    --text-muted: #a19a8f;
-    --border: #3a352f;
-    --border-strong: #6e675d;
-    --accent: #7cc0dd;
-    --accent-hover: #95cbe2;
-    --accent-contrast: #0f2530;
-    --accent-soft: #22404d;
-    --cta: #f0855a;
-    --cta-hover: #f59a75;
-    --cta-contrast: #2b130b;
-    --pink: #5d3a4a;
-    --pink-deep: #b06a8b;
-    --yellow: #6b5a2a;
-    --blue: #2c4c5c;
-    --green-soft: #3d5c44;
-    --yellow-soft: #5c4d24;
-    --danger-soft: #5c3434;
-    --on-pastel: #f3efe9;
-    --title-color: #f0ece5;
+    --bg: #0a0c0c;
+    --surface: #121616;
+    --surface-2: #1d2323;
+    --surface-hover: #232b2a;
+    --text: #f2f6f5;
+    --text-muted: #9fb0ac;
+    --border: #2a3231;
+    --border-strong: #4a5553;
+    --accent: #2fd4e6;
+    --accent-hover: #4fdcec;
+    --accent-contrast: #06272e;
+    --accent-soft: #123a42;
+    --grad-a: #17b6cf;
+    --grad-b: #34d399;
+    --grad: linear-gradient(135deg, var(--grad-a), var(--grad-b));
+    --cta: #17b6cf;
+    --cta-hover: #12a0b8;
+    --cta-contrast: #081414;
+    --pink: #123a42;
+    --pink-deep: #35c4d8;
+    --yellow: #4d452a;
+    --blue: #123a45;
+    --green-soft: #1d4030;
+    --yellow-soft: #3d3a20;
+    --danger-soft: #4a2320;
+    --on-pastel: #eef4f2;
+    --title-color: #f2f6f5;
     --title-shadow: none;
-    --success: #7fc79a;
-    --warning: #e0b45e;
-    --danger: #f08a80;
-    --disabled-bg: #2b2723;
-    --disabled-text: #8a8378;
-    --focus-ring: #7cc0dd;
-    --log-bg: #100e0c;
-    --log-text: #e8e4dc;
-    --log-ok: #7fc79a;
-    --log-warn: #e0b45e;
-    --log-err: #f08a80;
-    --overlay: rgba(0, 0, 0, 0.65);
+    --success: #34d399;
+    --warning: #f5c96b;
+    --danger: #f0716a;
+    --disabled-bg: #1d2323;
+    --disabled-text: #7d8a87;
+    --focus-ring: #2fd4e6;
+    --log-bg: #050707;
+    --log-text: #dcebe6;
+    --log-ok: #34d399;
+    --log-warn: #f5c96b;
+    --log-err: #f0716a;
+    --overlay: rgba(0, 0, 0, 0.7);
   }
 }
 

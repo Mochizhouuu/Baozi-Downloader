@@ -83,20 +83,20 @@ test('tema dan sensitivitas tersimpan di localStorage', async ({ context, page }
     const html = page.locator('html');
     const meta = page.locator('meta[name="theme-color"]');
     expect(await html.getAttribute('data-theme')).toBeNull();
-    await expect(meta).toHaveAttribute('content', '#f4f1ec');
+    await expect(meta).toHaveAttribute('content', '#f3f5f5');
 
     await page.locator('#themeBtn').click();
     await expect(html).toHaveAttribute('data-theme', 'dark');
-    await expect(meta).toHaveAttribute('content', '#141210');
+    await expect(meta).toHaveAttribute('content', '#0a0c0c');
     expect(await page.evaluate(() => localStorage.getItem('baozi_theme'))).toBe('dark');
 
     await page.reload();
     await expect(html).toHaveAttribute('data-theme', 'dark');
-    await expect(meta).toHaveAttribute('content', '#141210');
+    await expect(meta).toHaveAttribute('content', '#0a0c0c');
 
     await page.locator('#themeBtn').click();
     await expect(html).toHaveAttribute('data-theme', 'light');
-    await expect(meta).toHaveAttribute('content', '#f4f1ec');
+    await expect(meta).toHaveAttribute('content', '#f3f5f5');
 
     await page.locator('#settingsBtn').click();
     await expect(page.locator('#settingsModal')).toHaveAttribute('open', '');

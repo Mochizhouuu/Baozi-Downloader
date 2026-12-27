@@ -157,7 +157,7 @@ body [hidden] { display: none; }
     width: 0.5rem; height: 0.5rem;
     flex: none;
     border-radius: 50%;
-    background: var(--cta);
+    background: var(--grad);
 }
 .panel-head {
     display: flex;
@@ -251,8 +251,8 @@ body [hidden] { display: none; }
 .btn-primary {
     position: relative;
     padding-inline: var(--space-4);
-    border-color: var(--cta);
-    background: var(--cta);
+    border: 1px solid transparent;
+    background: var(--grad);
     color: var(--cta-contrast);
 }
 .btn-secondary { background: var(--surface); color: var(--text); }
@@ -287,7 +287,10 @@ body [hidden] { display: none; }
 }
 .cancel-icon[hidden] { display: none; }
 @media (hover: hover) {
-    .btn-primary:hover:not([disabled]) { background: var(--cta-hover); border-color: var(--cta-hover); }
+    .btn-primary:hover:not([disabled]) {
+        filter: brightness(1.06) saturate(1.05);
+        box-shadow: 0 4px 14px rgba(23, 182, 207, 0.35);
+    }
     .btn-secondary:hover:not([disabled]) { background: var(--surface-hover); }
     .chip:hover:not([aria-pressed="true"]) { background: var(--surface-hover); }
     .report-row:hover { background: var(--surface-hover); }
@@ -398,7 +401,7 @@ body [hidden] { display: none; }
 .progress-fill {
     width: 0; height: 100%;
     border-radius: var(--radius-pill);
-    background: var(--cta);
+    background: var(--grad);
     transition: width var(--dur-2) var(--ease);
 }
 

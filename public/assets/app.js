@@ -49,7 +49,7 @@ import {
     var IMAGE_FETCH_DELAY_MS = 120;
     var MAX_ATTEMPTS = 3;
     var APP_REFERER = 'https://appgb.baozimh.com/';
-    var THEME_COLOR = { light: '#f4f1ec', dark: '#141210' };
+    var THEME_COLOR = { light: '#f3f5f5', dark: '#0a0c0c' };
 
     // ============================================================
     // STATE + DOM
