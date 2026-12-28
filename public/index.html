@@ -89,11 +89,8 @@
     <div class="wrap">
         <header class="site-head">
             <div class="brand">
-                <span class="brand-mark" aria-hidden="true">BD</span>
-                <div class="brand-text">
-                    <h1 class="title">Baozi Downloader<span class="version-tag">V5</span></h1>
-                    <p class="subtitle">Unduh chapter Baozi &amp; TWManga tanpa watermark, langsung di browser.</p>
-                </div>
+                <img class="brand-logo" src="assets/android-chrome-192x192.png" alt="Baozi Downloader" width="56" height="56" />
+                <h1 class="title">Baozi Downloader<span class="version-tag">V5</span></h1>
             </div>
             <div class="topbar">
             <button class="icon-btn btn-theme" id="themeBtn" type="button" aria-label="Ganti tema terang atau gelap" title="Ganti tema">
@@ -127,11 +124,11 @@
                             <svg class="command-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>
                             <input id="chapterUrl" name="chapterUrl" type="url" inputmode="url" autocomplete="url" spellcheck="false"
                                 placeholder="Tempel URL chapter…" />
+                            <button class="btn btn-primary command-cta" id="downloadBtn" type="submit" disabled>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+                                <span class="btn-label">Unduh</span><span class="spinner" aria-hidden="true"></span>
+                            </button>
                         </div>
-                        <button class="btn btn-primary" id="downloadBtn" type="submit" disabled>
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
-                            <span class="btn-label">Unduh Chapter</span><span class="spinner" aria-hidden="true"></span>
-                        </button>
                         <button class="btn btn-secondary" id="resetBtn" type="button">
                             <span class="reset-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10" /><path d="M3.5 15a9 9 0 1 0 2.1-9.4L1 10" /></svg></span>
                             <span class="cancel-icon" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg></span>
@@ -156,7 +153,6 @@
                         <span class="status-dot" aria-hidden="true"></span>
                         <span id="engineTagText">OpenCV: memuat…</span>
                     </span>
-                    <span class="status-note">Banner dipotong otomatis di browser.</span>
                 </div>
 
                 <div class="progress" id="progressBlock" hidden>
@@ -206,7 +202,7 @@
                                     stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
                             </button>
                         </div>
-                        <div class="log-body" id="logBox" role="log" aria-live="polite">Memuat OpenCV…</div>
+                        <div class="log-body" id="logBox" role="log" aria-live="polite">Memuat…</div>
                     </section>
                 </div>
             </div>

@@ -63,14 +63,13 @@ body::before {
     .wrap { width: min(calc(100% - 2 * var(--space-6)), 72rem); }
 }
 
-/* Brand header: gradient BD mark + title left, topbar icons right.
-   The mark re-creates the PWA icon (gradient tile, dark "BD") in pure CSS. */
+/* Brand header: real BD logo (transparent PNG) + title left, topbar right. */
 .site-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-4);
-    margin-bottom: var(--space-4);
+    margin-bottom: var(--space-5);
 }
 .brand {
     display: flex;
@@ -78,26 +77,16 @@ body::before {
     gap: var(--space-3);
     min-width: 0;
 }
-.brand-mark {
+.brand-logo {
     flex: none;
-    display: grid;
-    place-items: center;
-    width: 3rem;
-    height: 3rem;
-    border-radius: var(--radius-panel);
-    background: var(--grad);
-    box-shadow: var(--shadow-1);
-    color: var(--cta-contrast);
-    font-family: var(--font-display);
-    font-size: 1.375rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    width: 4.25rem;
+    height: 4.25rem;
+    object-fit: contain;
 }
-.brand-text { min-width: 0; }
 @media (max-width: 40em) {
-    .site-head { flex-wrap: wrap; }
-    .topbar { order: -1; width: 100%; margin-bottom: var(--space-1); }
-    .brand-mark { width: 2.75rem; height: 2.75rem; font-size: 1.25rem; }
+    .site-head { flex-wrap: wrap; gap: var(--space-3); }
+    .topbar { order: -1; width: 100%; margin-bottom: 0; }
+    .brand-logo { width: 3.5rem; height: 3.5rem; }
 }
 .topbar {
     display: flex;
@@ -135,14 +124,13 @@ body::before {
 }
 .icon-btn:active { transform: translateY(0); }
 
-/* Title sits in the brand row next to the gradient mark: compact,
-   left-aligned, no centered hero. */
+/* Title sits in the brand row next to the logo: bold, left-aligned. */
 .title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: clamp(1.25rem, 1.05rem + 1vw, 1.6rem);
+    font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2rem);
     font-weight: 700;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
     color: var(--title-color);
     white-space: nowrap;
 }
@@ -158,13 +146,6 @@ body::before {
     font-family: var(--font-mono);
     font-size: var(--step--1);
     font-weight: 700;
-}
-.subtitle {
-    margin: 0.15rem 0 0;
-    max-width: 46ch;
-    color: var(--text-muted);
-    font-weight: 500;
-    font-size: var(--step--1);
 }
 
 /* Shown only when JavaScript is unavailable. */
@@ -245,50 +226,53 @@ body::before {
     white-space: nowrap;
 }
 
-/* URL row: a "command bar" (icon + input) with the primary CTA beside it.
-   On phones the command takes a full row, then the buttons stack. */
+/* Command bar: one rounded container holding link icon + URL input +
+   embedded gradient CTA (search-bar style). Reset sits beside it on
+   desktop, on its own row on phones. */
 .input-row {
     display: flex;
     align-items: stretch;
     gap: var(--space-2);
 }
 .command {
-    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     flex: 1;
     min-width: 0;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+    background: var(--surface);
+    transition: border-color var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease);
+}
+.command:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
 }
 .command-icon {
-    position: absolute;
-    left: 0.9rem;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 1rem;
-    height: 1rem;
+    flex: none;
+    width: 1.1rem;
+    height: 1.1rem;
+    margin-left: 0.6rem;
     color: var(--text-muted);
-    pointer-events: none;
 }
 .command:focus-within .command-icon { color: var(--accent); }
-.input-row input {
+.command input {
     flex: 1;
-    width: 100%;
     min-width: 0;
-    min-height: var(--control-h);
-    padding: 0 var(--space-4) 0 calc(var(--space-4) + 1.4rem);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-control);
-    background: var(--surface);
+    min-height: calc(var(--control-h) - 2px);
+    padding: 0 0.25rem;
+    border: 0;
+    background: transparent;
     color: var(--text);
     font-family: var(--font-mono);
     font-size: var(--step-0);
 }
-.input-row input::placeholder { color: var(--text-muted); }
-.input-row input:focus {
-    border-color: var(--accent);
-    outline: 3px solid var(--focus-ring);
-    outline-offset: 0;
-}
-.input-row input.shake { animation: shake 0.4s ease; }
-.input-row input[aria-invalid="true"] { border-color: var(--danger); }
+.command input::placeholder { color: var(--text-muted); }
+.command input:focus { outline: none; }
+.command input.shake { animation: shake 0.4s ease; }
+.command:has(input[aria-invalid="true"]) { border-color: var(--danger); }
 @keyframes shake {
     0%, 100% { transform: translateX(0); }
     20% { transform: translateX(-6px); }
@@ -296,14 +280,20 @@ body::before {
     60% { transform: translateX(-4px); }
     80% { transform: translateX(4px); }
 }
-/* Phones: input full width on row one; download + reset keep their natural
-   pill widths on row two (a stretched pill looks inflated). */
+/* The CTA embedded inside the command bar. */
+.command-cta {
+    flex: none;
+    margin-right: 2px;
+    min-height: calc(var(--control-h) - 8px);
+    padding: 0 var(--space-4);
+    border: 0;
+    border-radius: calc(var(--radius-panel) - 4px);
+}
+/* Phones: the command bar takes a full row; Reset goes below it, full width. */
 @media (max-width: 40em) {
     .input-row { flex-wrap: wrap; }
-    .input-row .command { flex: 1 1 100%; }
-    /* Dominant CTA on phones: the primary action gets its own full-width
-       row before the secondary reset; stretched pills read as primary. */
-    .input-row .btn { flex: 1 1 100%; }
+    .input-row .btn-secondary { flex: 1 1 100%; }
+    .command-cta { padding: 0 var(--space-3); }
     /* Roomier content box on small screens (panel padding 24px -> 16px). */
     .panel { padding: var(--space-4); }
 }
@@ -461,7 +451,6 @@ body::before {
 }
 .status-chip.ready .status-dot { background: var(--success); }
 .status-chip.error .status-dot { background: var(--danger); }
-.status-note { color: var(--text-muted); font-size: var(--step--1); font-weight: 600; }
 
 /* While the engine is still loading, the dot gently pulses. */
 .status-chip:not(.ready):not(.error) .status-dot { animation: pulse-dot 1.4s var(--ease) infinite; }
