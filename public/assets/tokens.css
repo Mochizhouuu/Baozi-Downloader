@@ -1,63 +1,66 @@
 /*
- * Baozi Downloader design tokens — "ink & jade" (redesain Tahap 3).
- *
- * Warna mengikuti logo "BD" (android-chrome-512x512.png): monogram
- * gradasi cyan #49b9d1 -> emerald #50d5a1 di atas latar hitam. Bahasa visual:
- * - Tema gelap: hampir-hitam sejuk (#0a0c0c), teks pucat, aksen jade.
- * - Tema terang: putih sejuk, tinta gelap, aksen jade yang sama.
- * - CTA & progres memakai gradasi logo (--grad), teks gelap di atasnya.
- * - Panel log selalu gelap (terminal) di kedua tema.
- *
- * Font: Bricolage Grotesque (display) + stack sistem (body). Mono memakai
- * stack sistem — hanya satu keluarga font yang diunduh.
+ * Baozi Downloader V5 — design tokens.
+ * Direction: "Studio Paper" — cool paper light theme, deep ink dark theme,
+ * one cyan-to-emerald brand gradient derived from the BD logo.
  */
 
 :root {
   color-scheme: light dark;
 
-  /* ---- Light: cool paper, ink text, jade accents ---- */
+  /* Light: cool paper, ink text, jade accent */
   --bg: #f3f5f5;
   --surface: #ffffff;
-  --surface-2: #e5ecec;
-  --surface-hover: #eef4f3;
-  --text: #17211f;
-  --text-muted: #5d6b68;
-  --border: #cfd8d6;
-  --border-strong: #8fa09c;
-  --accent: #17a8c0;
-  --accent-hover: #0c8a9d;
-  --accent-contrast: #ffffff;
+  --surface-2: #e8eeee;
+  --surface-hover: #f1f6f5;
+  --field-bg: #f1f4f4;
+  --text: #111a18;
+  --text-muted: #53625e;
+  --border: #d3ddda;
+  --border-strong: #94a6a1;
+  --accent: #0e8a9d;
+  --accent-strong: #0a6c7b;
   --accent-soft: #d8f0f2;
-  --grad-a: #49b9d1;          /* cyan logo */
-  --grad-b: #50d5a1;          /* emerald logo */
-  --grad: linear-gradient(135deg, var(--grad-a), var(--grad-b));
-  --cta: #0fa3b8;
-  --grad-glow-a: rgba(73, 185, 209, 0.10);
-  --grad-glow-b: rgba(80, 213, 161, 0.10);            /* fallback solid bila gradasi tak didukung */
-  --cta-hover: #0c8a9d;
-  --cta-contrast: #081414;   /* tinta gelap di atas gradasi */
-  --pink: #d8f0f2;
-  --pink-deep: #0fa3b8;
-  --yellow: #f0f4d8;
-  --blue: #cfeef7;
-  --green-soft: #d9f0e2;
-  --yellow-soft: #f4eec8;
-  --danger-soft: #f6d3d0;
-  --on-pastel: #14201d;
-  --title-color: #17211f;
-  --title-shadow: none;
-  --success: #1f9d63;
-  --warning: #8a6d10;
-  --danger: #c23b32;
-  --disabled-bg: #e5ecec;
-  --disabled-text: #9aa8a4;
-  --focus-ring: #1fb6cf;
-  --log-bg: #101414;
-  --log-text: #dcebe6;
-  --log-ok: #34d399;
-  --log-warn: #f5c96b;
-  --log-err: #f0716a;
-  --overlay: rgba(10, 15, 15, 0.5);
+  --accent-contrast: #06272e;
+  --focus-ring: #16a9c0;
+
+  /* Brand gradient: exact logo stops + solid fallback. */
+  --gradient-brand-a: #49b9d1;
+  --gradient-brand-b: #50d5a1;
+  --gradient-brand: linear-gradient(135deg, var(--gradient-brand-a) 0%, var(--gradient-brand-b) 100%);
+  --gradient-brand-solid: #49b9d1;
+  --cta-contrast: #071413;
+  --glow-a: rgba(73, 185, 209, 0.16);
+  --glow-b: rgba(80, 213, 161, 0.14);
+
+  --success: #0b6e45;
+  --success-soft: #d9f2e4;
+  --warning: #7a5a06;
+  --warning-soft: #f6edc8;
+  --danger: #b3261e;
+  --danger-soft: #f8ddd9;
+  --on-soft: #11201c;
+
+  --disabled-bg: #e8eeee;
+  --disabled-text: #6f7f7b;
+  --log-bg: #0c1212;
+  --log-text: #dbe9e5;
+  --log-ok: #45e0a0;
+  --log-warn: #f6cb6e;
+  --log-err: #ff8f86;
+  --overlay: rgba(8, 16, 16, 0.55);
+
+  /* Typography: Bricolage Grotesque display, system body, system mono. */
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --step--1: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
+  --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
+  --step-1: clamp(1.1875rem, 1.1rem + 0.4vw, 1.375rem);
+  --step-2: clamp(1.5rem, 1.3rem + 0.9vw, 1.875rem);
+  --step-3: clamp(2rem, 1.5rem + 2vw, 3.25rem);
+  --leading-body: 1.6;
+  --leading-heading: 1.15;
 
   /* Spacing: 4px base grid. */
   --space-1: 0.25rem;
@@ -68,134 +71,105 @@
   --space-6: 2rem;
   --space-7: 3rem;
   --space-8: 4rem;
-  --space-9: 6rem;
 
-  /* Bricolage Grotesk headings, system body, system mono for data. */
-  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
-  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Shape + controls */
+  --radius-sm: 0.5rem;
+  --radius-control: 0.75rem;
+  --radius-panel: 1.25rem;
+  --radius-pill: 999px;
+  --control-h: 2.875rem;
+  --icon-size: 1.125rem;
+  --shadow-1: 0 1px 2px rgba(8, 20, 20, 0.04), 0 18px 40px -24px rgba(8, 20, 20, 0.22);
+  --shadow-2: 0 24px 64px -20px rgba(5, 15, 15, 0.42);
 
-  --step--1: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
-  --step-0: clamp(0.9375rem, 0.9rem + 0.2vw, 1rem);
-  --step-1: clamp(1.125rem, 1.05rem + 0.4vw, 1.3125rem);
-  --step-2: clamp(1.3125rem, 1.2rem + 0.7vw, 1.625rem);
-  --step-3: clamp(1.625rem, 1.4rem + 1.1vw, 2.125rem);
-  --step-4: clamp(1.9rem, 1.6rem + 1.8vw, 2.75rem);
-  --leading-body: 1.55;
-  --leading-heading: 1.2;
-
-  --radius-1: 0.25rem;
-  --radius-2: 0.5rem;
-  --radius-control: 0.625rem;  /* 10px: tombol, input, log */
-  --radius-panel: 0.875rem;    /* 14px: panel, dialog */
-  --radius-pill: 999px;        /* chip, badge, icon button */
-  --control-h: 2.875rem;       /* 46px */
-  --control-pad-x: 1rem;
-  --icon-size: 1.25rem;
-  --icon-gap: 0.5rem;
-  --shadow-1: 0 1px 2px rgba(8, 20, 20, 0.05), 0 8px 20px rgba(8, 20, 20, 0.06);
-  --shadow-2: 0 12px 32px rgba(5, 15, 15, 0.28);
-
-  --measure: 68ch;
-  --container: 36rem;
-  --tap: var(--control-h);
-
+  /* Motion */
   --ease: cubic-bezier(0.2, 0, 0, 1);
-  --dur-1: 120ms;
-  --dur-2: 220ms;
+  --dur-1: 140ms;
+  --dur-2: 240ms;
 }
 
-/* Dark theme: near-black sejuk selaras latar logo, gradasi jade lebih
-   menyala, chip pastel menjadi nada gelap dengan teks terang. */
+/* Dark theme: deep ink surfaces, same brand gradient. */
 :root[data-theme="dark"] {
   --bg: #0a0c0c;
-  --surface: #121616;
-  --surface-2: #1d2323;
-  --surface-hover: #232b2a;
-  --text: #f2f6f5;
-  --text-muted: #9fb0ac;
-  --border: #2a3231;
-  --border-strong: #4a5553;
-  --accent: #2fd4e6;
-  --accent-hover: #4fdcec;
-  --accent-contrast: #06272e;
-  --accent-soft: #123a42;
-  --grad-a: #49b9d1;
-  --grad-b: #50d5a1;
-  --grad: linear-gradient(135deg, var(--grad-a), var(--grad-b));
-  --cta: #49b9d1;
-  --grad-glow-a: rgba(73, 185, 209, 0.16);
-  --grad-glow-b: rgba(80, 213, 161, 0.14);
-  --cta-hover: #12a0b8;
-  --cta-contrast: #081414;
-  --pink: #123a42;
-  --pink-deep: #35c4d8;
-  --yellow: #4d452a;
-  --blue: #123a45;
-  --green-soft: #1d4030;
-  --yellow-soft: #3d3a20;
-  --danger-soft: #4a2320;
-  --on-pastel: #eef4f2;
-  --title-color: #f2f6f5;
-  --title-shadow: none;
-  --success: #34d399;
-  --warning: #f5c96b;
-  --danger: #f0716a;
-  --disabled-bg: #1d2323;
-  --disabled-text: #7d8a87;
-  --focus-ring: #2fd4e6;
-  --log-bg: #050707;
-  --log-text: #dcebe6;
-  --log-ok: #34d399;
-  --log-warn: #f5c96b;
-  --log-err: #f0716a;
-  --overlay: rgba(0, 0, 0, 0.7);
+  --surface: #121817;
+  --surface-2: #1b2422;
+  --surface-hover: #212c2a;
+  --field-bg: #0d1312;
+  --text: #f1f5f4;
+  --text-muted: #9bada8;
+  --border: #2a3633;
+  --border-strong: #4e5f5b;
+  --accent: #35cfe2;
+  --accent-strong: #6fe3f0;
+  --accent-soft: #10363d;
+  --accent-contrast: #05272e;
+  --focus-ring: #45d7ea;
+  --gradient-brand-a: #49b9d1;
+  --gradient-brand-b: #50d5a1;
+  --gradient-brand: linear-gradient(135deg, var(--gradient-brand-a) 0%, var(--gradient-brand-b) 100%);
+  --gradient-brand-solid: #49b9d1;
+  --cta-contrast: #071413;
+  --glow-a: rgba(73, 185, 209, 0.2);
+  --glow-b: rgba(80, 213, 161, 0.17);
+  --success: #56e3a1;
+  --success-soft: #153a2b;
+  --warning: #f6cb6e;
+  --warning-soft: #3d361c;
+  --danger: #ff8f86;
+  --danger-soft: #46211e;
+  --on-soft: #f1f5f4;
+  --disabled-bg: #1b2422;
+  --disabled-text: #7f918d;
+  --log-bg: #050909;
+  --log-text: #dbe9e5;
+  --log-ok: #45e0a0;
+  --log-warn: #f6cb6e;
+  --log-err: #ff8f86;
+  --overlay: rgba(0, 0, 0, 0.68);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 20px 44px -26px rgba(0, 0, 0, 0.7);
+  --shadow-2: 0 28px 72px -20px rgba(0, 0, 0, 0.85);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0a0c0c;
-    --surface: #121616;
-    --surface-2: #1d2323;
-    --surface-hover: #232b2a;
-    --text: #f2f6f5;
-    --text-muted: #9fb0ac;
-    --border: #2a3231;
-    --border-strong: #4a5553;
-    --accent: #2fd4e6;
-    --accent-hover: #4fdcec;
-    --accent-contrast: #06272e;
-    --accent-soft: #123a42;
-    --grad-a: #49b9d1;
-    --grad-b: #50d5a1;
-    --grad: linear-gradient(135deg, var(--grad-a), var(--grad-b));
-    --cta: #49b9d1;
-  --grad-glow-a: rgba(73, 185, 209, 0.16);
-  --grad-glow-b: rgba(80, 213, 161, 0.14);
-    --cta-hover: #12a0b8;
-    --cta-contrast: #081414;
-    --pink: #123a42;
-    --pink-deep: #35c4d8;
-    --yellow: #4d452a;
-    --blue: #123a45;
-    --green-soft: #1d4030;
-    --yellow-soft: #3d3a20;
-    --danger-soft: #4a2320;
-    --on-pastel: #eef4f2;
-    --title-color: #f2f6f5;
-    --title-shadow: none;
-    --success: #34d399;
-    --warning: #f5c96b;
-    --danger: #f0716a;
-    --disabled-bg: #1d2323;
-    --disabled-text: #7d8a87;
-    --focus-ring: #2fd4e6;
-    --log-bg: #050707;
-    --log-text: #dcebe6;
-    --log-ok: #34d399;
-    --log-warn: #f5c96b;
-    --log-err: #f0716a;
-    --overlay: rgba(0, 0, 0, 0.7);
+    --surface: #121817;
+    --surface-2: #1b2422;
+    --surface-hover: #212c2a;
+    --field-bg: #0d1312;
+    --text: #f1f5f4;
+    --text-muted: #9bada8;
+    --border: #2a3633;
+    --border-strong: #4e5f5b;
+    --accent: #35cfe2;
+    --accent-strong: #6fe3f0;
+    --accent-soft: #10363d;
+    --accent-contrast: #05272e;
+    --focus-ring: #45d7ea;
+    --gradient-brand-a: #49b9d1;
+    --gradient-brand-b: #50d5a1;
+    --gradient-brand: linear-gradient(135deg, var(--gradient-brand-a) 0%, var(--gradient-brand-b) 100%);
+    --gradient-brand-solid: #49b9d1;
+    --cta-contrast: #071413;
+    --glow-a: rgba(73, 185, 209, 0.2);
+    --glow-b: rgba(80, 213, 161, 0.17);
+    --success: #56e3a1;
+    --success-soft: #153a2b;
+    --warning: #f6cb6e;
+    --warning-soft: #3d361c;
+    --danger: #ff8f86;
+    --danger-soft: #46211e;
+    --on-soft: #f1f5f4;
+    --disabled-bg: #1b2422;
+    --disabled-text: #7f918d;
+    --log-bg: #050909;
+    --log-text: #dbe9e5;
+    --log-ok: #45e0a0;
+    --log-warn: #f6cb6e;
+    --log-err: #ff8f86;
+    --overlay: rgba(0, 0, 0, 0.68);
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 20px 44px -26px rgba(0, 0, 0, 0.7);
+    --shadow-2: 0 28px 72px -20px rgba(0, 0, 0, 0.85);
   }
 }
 
@@ -203,12 +177,15 @@
 :root[data-theme="dark"] { color-scheme: dark; }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-behavior: smooth; overflow-x: clip; }
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
 body {
   margin: 0;
   min-height: 100vh;
   min-height: 100dvh;
-  overflow-x: clip;
   background-color: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
@@ -218,7 +195,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 img, svg { max-width: 100%; }
-h1, h2, h3 { text-wrap: balance; line-height: var(--leading-heading); letter-spacing: -0.01em; }
+h1, h2, h3 { text-wrap: balance; line-height: var(--leading-heading); letter-spacing: -0.015em; }
 p { text-wrap: pretty; }
 :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 ::selection { background: var(--accent); color: var(--cta-contrast); }

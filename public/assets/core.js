@@ -194,40 +194,40 @@ export async function mapWithConcurrency(items, limit, worker, signal) {
 
 export function describeInputProblem(problem) {
     var code = problem && problem.code;
-    if (code === 'empty') return 'Tempel URL chapter dulu.';
+    if (code === 'empty') return 'Paste a chapter URL first.';
     if (code === 'host') {
-        return 'Domain "' + (problem.host || 'tersebut') + '" tidak didukung. Gunakan tautan chapter dari Baozi/TWManga (twmanga.com, twbzmg.com, baozimh.com).';
+        return 'Domain "' + (problem.host || 'unknown') + '" is not supported. Use a chapter link from Baozi/TWManga (twmanga.com, twbzmg.com, baozimh.com).';
     }
-    return 'Format URL tidak valid. Contoh: https://www.twmanga.com/comic/chapter/judul/id.html';
+    return 'Invalid URL format. Example: https://www.twmanga.com/comic/chapter/title/id.html';
 }
 
 export function describeDownloadError(err) {
     var code = err && err.code;
     var message = String((err && err.message) || '');
-    if (err && err.name === 'AbortError') return 'Unduhan dibatalkan.';
-    if (code === 'PROXY_UNREACHABLE') return 'Proxy tidak dapat dijangkau. Periksa koneksi internet lalu coba lagi.';
-    if (code === 'CHAPTER_FETCH') return 'Gagal mengambil halaman chapter. Proxy atau host sedang bermasalah; coba lagi beberapa saat.';
-    if (code === 'NO_IMAGES') return 'Tidak ada gambar chapter yang ditemukan. Pastikan tautan mengarah ke halaman chapter, bukan daftar chapter.';
-    if (code === 'ALL_FAILED') return 'Semua gambar gagal diunduh. Periksa koneksi lalu coba lagi.';
-    if (code === 'NO_VALID_PAGES') return 'Tidak ada halaman yang bisa disimpan. Semua gambar terlalu kecil atau bukan halaman chapter.';
-    if (code === 'OPENCV_NOT_READY') return 'Templat OpenCV belum siap. Muat ulang templat lalu coba lagi.';
-    if (code === 'INVALID_URL') return 'URL tidak valid. Periksa kembali tautan chapter yang ditempel.';
-    if (/timeout|waktu habis/i.test(message)) return 'Waktu habis saat menghubungi server. Coba lagi.';
-    if (/failed to fetch|networkerror|load failed/i.test(message)) return 'Koneksi ke proxy gagal. Periksa internet lalu coba lagi.';
-    return 'Terjadi kesalahan saat mengunduh. Coba lagi beberapa saat.';
+    if (err && err.name === 'AbortError') return 'Download cancelled.';
+    if (code === 'PROXY_UNREACHABLE') return 'Could not reach the proxy. Check your internet connection and try again.';
+    if (code === 'CHAPTER_FETCH') return 'Failed to fetch the chapter page. The proxy or host may be having trouble; try again shortly.';
+    if (code === 'NO_IMAGES') return 'No chapter images found. Make sure the link points to a chapter page, not a chapter list.';
+    if (code === 'ALL_FAILED') return 'All images failed to download. Check your connection and try again.';
+    if (code === 'NO_VALID_PAGES') return 'No pages could be saved. All images were too small or not chapter pages.';
+    if (code === 'OPENCV_NOT_READY') return 'OpenCV templates are not ready. Reload the templates and try again.';
+    if (code === 'INVALID_URL') return 'Invalid URL. Check the pasted chapter link.';
+    if (/timeout|timed out/i.test(message)) return 'Request timed out while contacting the server. Try again.';
+    if (/failed to fetch|networkerror|load failed/i.test(message)) return 'Could not connect to the proxy. Check your internet connection and try again.';
+    return 'Something went wrong while downloading. Try again shortly.';
 }
 
 export function describeReportError(err) {
     var status = err && err.status;
     var code = err && err.code;
-    if (code === 'TIMEOUT') return 'Waktu habis saat mengirim laporan. Periksa koneksi lalu coba lagi.';
-    if (!status) return 'Gagal mengirim laporan. Periksa koneksi internet lalu coba lagi.';
-    if (status === 429) return 'Terlalu banyak laporan dikirim. Tunggu sebentar lalu coba lagi.';
-    if (status === 403) return 'Laporan ditolak. Buka situs lewat domain resmi lalu coba lagi.';
-    if (status === 503) return 'Layanan laporan sedang tidak tersedia. Coba lagi nanti.';
-    if (status === 413) return 'Laporan terlalu panjang. Persingkat deskripsi lalu coba lagi.';
-    if (status === 400) return 'Laporan tidak valid. Periksa nama dan deskripsi lalu coba lagi.';
-    return 'Gagal mengirim laporan (server membalas ' + status + '). Coba lagi beberapa saat.';
+    if (code === 'TIMEOUT') return 'Sending the report timed out. Check your connection and try again.';
+    if (!status) return 'Failed to send the report. Check your internet connection and try again.';
+    if (status === 429) return 'Too many reports sent. Wait a moment and try again.';
+    if (status === 403) return 'Report rejected. Open the site through the official domain and try again.';
+    if (status === 503) return 'The report service is temporarily unavailable. Try again later.';
+    if (status === 413) return 'Report is too long. Shorten the description and try again.';
+    if (status === 400) return 'Invalid report. Check the nickname and description and try again.';
+    return 'Failed to send the report (server returned ' + status + '). Try again shortly.';
 }
 
 export function chapterKeyFromPath(pathname) {
