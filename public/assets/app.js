@@ -110,6 +110,10 @@ import {
     var searchBack = $('searchBack');
     var searchStatus = $('searchStatus');
     var searchList = $('searchList');
+    var urlTab = $('urlTab');
+    var searchTab = $('searchTab');
+    var urlPane = $('urlPane');
+    var searchPane = $('searchPane');
 
     // ============================================================
     // THEME (system default, explicit light/dark stored locally)
@@ -1528,6 +1532,34 @@ import {
     }
 
     // ============================================================
+    // TABS: mode URL vs Cari — dua menu dipisah dalam satu panel,
+    // jadi halaman tidak jadi panjang oleh dua panel bertumpuk.
+    // Tab keyboard: panah kiri/kanan pindah tab.
+    // ============================================================
+    function switchTab(name) {
+        if (!urlTab || !searchTab) return;
+        var isUrl = name === 'url';
+        urlTab.setAttribute('aria-selected', String(isUrl));
+        searchTab.setAttribute('aria-selected', String(!isUrl));
+        urlTab.tabIndex = isUrl ? 0 : -1;
+        searchTab.tabIndex = isUrl ? -1 : 0;
+        urlPane.hidden = !isUrl;
+        searchPane.hidden = isUrl;
+    }
+
+    function initTabs() {
+        if (!urlTab || !searchTab) return;
+        urlTab.addEventListener('click', function () { switchTab('url'); });
+        searchTab.addEventListener('click', function () { switchTab('search'); });
+        var strip = document.querySelector('.tab-strip');
+        if (strip) strip.addEventListener('keydown', function (e) {
+            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+            e.preventDefault();
+            (urlTab.getAttribute('aria-selected') === 'true' ? searchTab : urlTab).click();
+        });
+    }
+
+    // ============================================================
     // SEARCH: cari judul -> daftar karya -> daftar chapter -> URL
     // terisi otomatis. Endpoint /search & /series di worker corsproxy
     // (parse server-side, jawaban JSON). Cover lewat proxy generik
@@ -1708,6 +1740,8 @@ import {
         urlInput.classList.remove('shake');
         updateDownloadBtn();
         log('Pilih chapter: ' + work.title + ' ' + (chapter.title || ''), 'ok');
+        // URL terisi — balik ke tab URL supaya tombol Unduh terlihat.
+        switchTab('url');
         urlInput.scrollIntoView({ block: 'center' });
         urlInput.focus({ preventScroll: true });
     }
@@ -1760,6 +1794,7 @@ import {
     function init() {
         loadSavedSettings();
         updateOnlineStatus();
+        initTabs();
         initSearch();
         document.querySelectorAll('.report-tools .chip').forEach(function (chip) { chip.dataset.label = chip.textContent.trim(); });
         renderReport();

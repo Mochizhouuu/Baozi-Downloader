@@ -117,7 +117,13 @@
 
             <div class="app-grid">
                 <div class="pane pane-main">
-            <section class="panel" aria-labelledby="formHeading">
+            <section class="panel" aria-label="Unduh chapter">
+                <div class="tab-strip" role="tablist" aria-label="Mode unduh">
+                    <button class="tab-btn" id="urlTab" role="tab" type="button" aria-selected="true" aria-controls="urlPane">URL</button>
+                    <button class="tab-btn" id="searchTab" role="tab" type="button" aria-selected="false" aria-controls="searchPane" tabindex="-1">Cari judul</button>
+                </div>
+
+                <div class="tab-pane" id="urlPane" role="tabpanel" aria-labelledby="urlTab">
                 <form id="downloadForm" novalidate>
                     <div class="field-row">
                         <label class="panel-label" for="chapterUrl" id="formHeading">URL chapter</label>
@@ -170,24 +176,24 @@
                         <div class="progress-fill" id="progressFill"></div>
                     </div>
                 </div>
-            </section>
-
-            <section class="panel search-panel" aria-labelledby="searchHeading">
-                <div class="panel-head">
-                    <h2 class="panel-label" id="searchHeading">Cari judul</h2>
-                    <button class="search-back" id="searchBack" type="button" hidden aria-label="Kembali ke hasil pencarian">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6" /></svg>
-                    </button>
                 </div>
-                <form class="search-bar" id="searchForm" novalidate>
-                    <input id="searchInput" type="search" placeholder="Judul komik…" autocomplete="off" spellcheck="false" aria-label="Judul komik yang dicari" />
-                    <button class="btn btn-primary" id="searchBtn" type="submit">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
-                        <span>Cari</span>
-                    </button>
-                </form>
-                <p class="search-status" id="searchStatus" role="status" hidden></p>
-                <div class="search-list" id="searchList" hidden></div>
+
+                <div class="tab-pane" id="searchPane" role="tabpanel" aria-labelledby="searchTab" hidden>
+                    <div class="search-bar-row">
+                        <form class="search-bar" id="searchForm" novalidate>
+                            <input id="searchInput" type="search" placeholder="Judul komik…" autocomplete="off" spellcheck="false" aria-label="Judul komik yang dicari" />
+                            <button class="btn btn-primary" id="searchBtn" type="submit">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+                                <span>Cari</span>
+                            </button>
+                        </form>
+                        <button class="search-back" id="searchBack" type="button" hidden aria-label="Kembali ke hasil pencarian">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6" /></svg>
+                        </button>
+                    </div>
+                    <p class="search-status" id="searchStatus" role="status" hidden></p>
+                    <div class="search-list" id="searchList" hidden></div>
+                </div>
             </section>
 
             <section class="panel" id="reportSection" aria-labelledby="reportHeading" hidden>
