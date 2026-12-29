@@ -66,7 +66,7 @@ test('URL tidak didukung menampilkan pesan inline tanpa dialog native', async ({
     await page.locator('#downloadBtn').click();
     const alert = page.locator('#formAlert');
     await expect(alert).toBeVisible();
-    await expect(page.locator('#formAlertText')).toContainText('tidak didukung');
+    await expect(page.locator('#formAlertText')).toContainText('not supported');
     await expect(page.locator('#formAlertText')).toContainText('evil.example.com');
     await expect(page.locator('#formAlertRetry')).toBeHidden();
     await expect(page.locator('#chapterUrl')).toHaveAttribute('aria-invalid', 'true');
@@ -105,7 +105,7 @@ test('tema dan sensitivitas tersimpan di localStorage', async ({ context, page }
     await page.locator('#saveSettingsBtn').click();
     await expect(page.locator('#settingsModal')).not.toHaveAttribute('open', '');
     expect(await page.evaluate(() => localStorage.getItem('baozi_opencv_threshold'))).toBe('0.7');
-    await expect(page.locator('#logBox')).toContainText('Pengaturan disimpan');
+    await expect(page.locator('#logBox')).toContainText('Settings saved');
 
     await page.reload();
     await page.locator('#settingsBtn').click();
@@ -143,7 +143,7 @@ test('form laporan memvalidasi input dan menangani respons sukses/gagal', async 
     const alert = page.locator('#formAlert');
     await expect(alert).toBeVisible();
     await expect(alert).toHaveClass(/\bok\b/);
-    await expect(page.locator('#formAlertText')).toContainText('Laporan terkirim');
+    await expect(page.locator('#formAlertText')).toContainText('Report sent');
     await expect(page.locator('#reportModal')).not.toHaveAttribute('open', '');
 
     const posts = network.proxyRequests.filter((e) => e.request.method() === 'POST');
@@ -158,7 +158,7 @@ test('form laporan memvalidasi input dan menangani respons sukses/gagal', async 
     await page.locator('#reportIssue').fill('Laporan kedua untuk uji gagal');
     await page.locator('#submitReportBtn').click();
     await expect(page.locator('#reportFeedback')).toBeVisible();
-    await expect(page.locator('#reportFeedback')).toContainText('Terlalu banyak laporan');
+    await expect(page.locator('#reportFeedback')).toContainText('Too many reports');
     await expect(page.locator('#reportModal')).toHaveAttribute('open', '');
     await page.locator('#closeReportBtn').click();
     await expect(page.locator('#reportModal')).not.toHaveAttribute('open', '');
@@ -206,13 +206,13 @@ test('alur unduh chapter dengan proxy tiruan menghasilkan ZIP berisi halaman', a
     expect(first.equals(second)).toBe(false);
 
     await expect(page.locator('#reportSection')).toBeVisible();
-    await expect(page.locator('#reportSummary')).toContainText('2 halaman');
-    await expect(page.locator('#reportSummary')).toContainText('2 utuh');
-    await expect(page.locator('#logBox')).toContainText('Selesai: 2 tersimpan');
-    await expect(page.locator('#logBox')).toContainText('ZIP tersimpan sebagai "Chapter Uji.zip"');
+    await expect(page.locator('#reportSummary')).toContainText('2 pages');
+    await expect(page.locator('#reportSummary')).toContainText('2 intact');
+    await expect(page.locator('#logBox')).toContainText('Done: 2 saved');
+    await expect(page.locator('#logBox')).toContainText('ZIP saved as "Chapter Uji.zip"');
     await expect(page.locator('#formAlert')).toBeVisible();
     await expect(page.locator('#formAlert')).toHaveClass(/\bok\b/);
-    await expect(page.locator('#formAlertText')).toContainText('tersimpan di perangkatmu');
+    await expect(page.locator('#formAlertText')).toContainText('saved to your device');
     await expect(page.locator('#downloadBtn')).toBeEnabled();
 
     const targets = network.proxyRequests.filter((e) => e.target);
@@ -250,7 +250,7 @@ test('kegagalan proxy menampilkan error dan tombol coba lagi memulihkan unduhan'
     await page.locator('#downloadBtn').click();
     const alert = page.locator('#formAlert');
     await expect(alert).toBeVisible({ timeout: 30000 });
-    await expect(page.locator('#formAlertText')).toContainText('Gagal mengambil halaman chapter');
+    await expect(page.locator('#formAlertText')).toContainText('Failed to fetch the chapter page');
     await expect(page.locator('#formAlertRetry')).toBeVisible();
     await expect(page.locator('#downloadBtn')).toBeEnabled();
     expect(network.proxyRequests.filter((e) => e.target).length).toBeGreaterThanOrEqual(2);
@@ -262,8 +262,8 @@ test('kegagalan proxy menampilkan error dan tombol coba lagi memulihkan unduhan'
     expect(download.suggestedFilename()).toBe('Chapter Ulang.zip');
     await expect(alert).toBeVisible();
     await expect(alert).toHaveClass(/\bok\b/);
-    await expect(page.locator('#formAlertText')).toContainText('tersimpan di perangkatmu');
-    await expect(page.locator('#logBox')).toContainText('Selesai: 2 tersimpan');
+    await expect(page.locator('#formAlertText')).toContainText('saved to your device');
+    await expect(page.locator('#logBox')).toContainText('Done: 2 saved');
     expect(await health.cspViolations()).toEqual([]);
     expect(health.pageErrors).toEqual([]);
 });

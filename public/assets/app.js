@@ -156,7 +156,7 @@ import {
     function startOpenCvLoad() {
         if (opencvReady || opencvLoading) return;
         opencvLoading = true;
-        engineTagText.textContent = 'OpenCV: memuat…';
+        engineTagText.textContent = 'OpenCV: loading…';
         engineTag.classList.remove('ready', 'error');
         var sources = opencvSources();
         var attempt = 0;
@@ -176,7 +176,7 @@ import {
                 settled = true;
                 clearTimeout(timer);
                 if (script.parentNode) script.parentNode.removeChild(script);
-                log('Gagal memuat ' + (local ? 'OpenCV lokal' : 'OpenCV dari CDN') + ', mencoba sumber berikutnya…', 'warn');
+                log('Failed to load ' + (local ? 'local OpenCV' : 'OpenCV from CDN') + ', trying the next source…', 'warn');
                 attempt++;
                 if (attempt < sources.length) tryLoad(sources[attempt]);
                 else { opencvLoading = false; onOpenCvFailed(); }
@@ -226,13 +226,13 @@ import {
     }
     function onOpenCvFailed() {
         opencvReady = false;
-        log('Gagal memuat OpenCV dari semua sumber. Periksa koneksi internet.', 'err');
+        log('Failed to load OpenCV from every source. Check your internet connection.', 'err');
         engineTagText.textContent = 'OpenCV: error';
         engineTag.classList.remove('ready');
         engineTag.classList.add('error');
         updateDownloadBtn();
-        showAlert('opencv', 'OpenCV gagal dimuat, jadi banner belum bisa dideteksi. Periksa koneksi lalu muat ulang mesin OpenCV.', {
-            retryLabel: 'Muat ulang OpenCV',
+        showAlert('opencv', 'OpenCV failed to load, so banners cannot be detected yet. Check your connection and reload the OpenCV engine.', {
+            retryLabel: 'Reload OpenCV',
             onRetry: retryOpenCv
         });
     }
@@ -271,7 +271,7 @@ import {
     function log(message, kind) {
         var line = document.createElement('span');
         if (kind === 'err' || kind === 'warn' || kind === 'ok') line.className = 'log-' + kind;
-        var prefix = kind === 'err' ? '! ' : kind === 'warn' ? '~ ' : '› ';
+        var prefix = kind === 'err' ? '! ' : kind === 'warn' ? '~ ' : '> ';
         line.textContent = prefix + message;
         logBox.appendChild(line);
         logBox.appendChild(document.createElement('br'));
@@ -301,7 +301,7 @@ import {
         if (options.kind === 'warn') formAlert.classList.add('warn');
         else if (options.kind === 'ok') formAlert.classList.add('ok');
         if (alertRetryHandler) {
-            formAlertRetry.textContent = options.retryLabel || 'Coba lagi';
+            formAlertRetry.textContent = options.retryLabel || 'Try again';
             formAlertActions.hidden = false;
         } else {
             formAlertRetry.textContent = '';
@@ -325,12 +325,12 @@ import {
         hideAlert();
         var result;
         try { result = handler(); } catch (err) {
-            log('Gagal mencoba ulang: ' + ((err && err.message) || err), 'err');
+            log('Retry failed: ' + ((err && err.message) || err), 'err');
             return;
         }
         if (result && typeof result.catch === 'function') {
             result.catch(function (err) {
-                log('Gagal mencoba ulang: ' + ((err && err.message) || err), 'err');
+                log('Retry failed: ' + ((err && err.message) || err), 'err');
             });
         }
     }
@@ -344,10 +344,10 @@ import {
     // Map the current phase to a 1-4 step index for the stepper.
     function stepForPhase(pct, phase) {
         var p = String(phase || '');
-        if (/proxy|koneksi/i.test(p)) return 1;
-        if (/data chapter|mengambil/i.test(p)) return 2;
-        if (/unduh/i.test(p)) return 3;
-        if (/zip|selesai|menyusun/i.test(p)) return 4;
+        if (/proxy|connect/i.test(p)) return 1;
+        if (/chapter data|fetching chapter/i.test(p)) return 2;
+        if (/download/i.test(p)) return 3;
+        if (/zip|building|done/i.test(p)) return 4;
         if (pct >= 100) return 4;
         if (pct >= 90) return 4;
         if (pct >= 5) return 3;
@@ -417,7 +417,7 @@ import {
         return clean;
     }
     function formatTimestamp() {
-        var parts = new Intl.DateTimeFormat('id-ID', {
+        var parts = new Intl.DateTimeFormat('en-GB', {
             timeZone: 'Asia/Jakarta', day: '2-digit', month: '2-digit', year: 'numeric',
             hour: '2-digit', minute: '2-digit', hour12: false
         }).formatToParts(new Date());
@@ -457,8 +457,8 @@ import {
     // ============================================================
     // NETWORK STATE + PROXY PROBE
     // ============================================================
-    // Status jaringan dikomunikasikan lewat chip OpenCV dan tombol Unduh,
-    // bukan baris log: hanya event offline yang tercatat di log.
+    // Network status is shown through the OpenCV chip and the Download
+    // button, not log lines: only offline events are written to the log.
     window._wasOnline = navigator.onLine;
     function updateOnlineStatus() {
         if (navigator.onLine) {
@@ -466,7 +466,7 @@ import {
             window._wasOnline = true;
         } else {
             downloadBtn.disabled = true;
-            if (window._wasOnline !== false) { log('Tidak ada koneksi internet.', 'err'); window._wasOnline = false; }
+            if (window._wasOnline !== false) { log('No internet connection.', 'err'); window._wasOnline = false; }
         }
         updateDownloadBtn();
     }
@@ -596,7 +596,7 @@ import {
     async function loadBannerReferences() {
         if (!opencvReady || bannerLoading) return;
         bannerLoading = true;
-        engineTagText.textContent = 'OpenCV: memuat templat…';
+        engineTagText.textContent = 'OpenCV: loading templates…';
         engineTag.classList.remove('ready', 'error');
         var imgs = ['banner690', 'banner800', 'banner1280', 'banner2000']
             .map(function (id) { return $(id); }).filter(Boolean);
@@ -630,7 +630,7 @@ import {
                     });
                     normalized = null; mask = null;
                 } catch (err) {
-                    log('Templat ' + (img.id || '') + ' gagal: ' + err.message, 'err');
+                    log('Template ' + (img.id || '') + ' failed: ' + err.message, 'err');
                     if (normalized) {
                         safeDelete(normalized.raw); safeDelete(normalized.gray);
                         safeDelete(normalized.edge); safeDelete(normalized.dark);
@@ -639,8 +639,8 @@ import {
                 }
             });
             bannerReady = templateMats.length > 0;
-            if (!bannerReady) throw new Error('Tidak ada templat banner yang termuat.');
-            log('Siap.', 'ok');
+            if (!bannerReady) throw new Error('No banner templates loaded.');
+            log('Ready.', 'ok');
             engineTagText.textContent = 'OpenCV: ready (' + templateMats.length + ')';
             engineTag.classList.add('ready');
             engineTag.classList.remove('error');
@@ -651,9 +651,9 @@ import {
             engineTagText.textContent = 'OpenCV: error';
             engineTag.classList.add('error');
             engineTag.classList.remove('ready');
-            log('Gagal memuat templat banner: ' + (err.message || String(err)), 'err');
-            showAlert('opencv', 'Templat banner gagal dimuat, jadi tombol Unduh Chapter dinonaktifkan. Coba muat ulang templat.', {
-                retryLabel: 'Muat ulang templat',
+            log('Failed to load banner templates: ' + (err.message || String(err)), 'err');
+            showAlert('opencv', 'Banner templates failed to load, so chapter downloads are disabled. Try reloading the templates.', {
+                retryLabel: 'Reload templates',
                 onRetry: retryBannerTemplates
             });
         } finally {
@@ -869,7 +869,7 @@ import {
     async function fetchViaProxy(url, signal) {
         var target = new URL(url);
         if (!isAllowedChapterHost(target.hostname)) {
-            throw appError('INVALID_URL', 'Host tidak didukung: ' + target.hostname);
+            throw appError('INVALID_URL', 'Unsupported host: ' + target.hostname);
         }
         var timed = withTimeout(signal, REQUEST_TIMEOUT_MS);
         try {
@@ -881,8 +881,8 @@ import {
             return await res.text();
         } catch (err) {
             if (signal && signal.aborted) throw err;
-            if (timed.didTimeout()) throw appError('TIMEOUT', 'Timeout saat menghubungi proxy');
-            if (err && err.name === 'TypeError') throw appError('NETWORK', 'Koneksi ke proxy gagal');
+            if (timed.didTimeout()) throw appError('TIMEOUT', 'Request timed out while contacting the proxy');
+            if (err && err.name === 'TypeError') throw appError('NETWORK', 'Could not connect to the proxy');
             throw err;
         } finally { timed.cancel(); }
     }
@@ -906,10 +906,10 @@ import {
             } catch (err) {
                 if ((signal && signal.aborted) || err.name === 'AbortError') throw err;
                 lastErr = err;
-                log('Host gagal (' + new URL(url).hostname + '): ' + err.message + ', coba host berikutnya…', 'warn');
+                log('Host failed (' + new URL(url).hostname + '): ' + err.message + ', trying the next host…', 'warn');
             }
         }
-        throw appError('CHAPTER_FETCH', 'Semua host gagal diakses' + (lastErr ? ' (terakhir: ' + lastErr.message + ')' : ''));
+        throw appError('CHAPTER_FETCH', 'All hosts failed' + (lastErr ? ' (last error: ' + lastErr.message + ')' : ''));
     }
     function extractChapterTitle(html) {
         try {
@@ -950,9 +950,9 @@ import {
             img.onload = function () {
                 URL.revokeObjectURL(objectUrl);
                 if (img.naturalWidth > 0 && img.naturalHeight > 0) resolve(img);
-                else reject(new Error('Ukuran gambar tidak valid'));
+                else reject(new Error('Invalid image dimensions'));
             };
-            img.onerror = function () { URL.revokeObjectURL(objectUrl); reject(new Error('Gagal membaca gambar')); };
+            img.onerror = function () { URL.revokeObjectURL(objectUrl); reject(new Error('Failed to read image')); };
             img.src = objectUrl;
         });
     }
@@ -964,7 +964,7 @@ import {
         var lastErr;
         for (var c = 0; c < candidates.length; c++) {
             var url = candidates[c];
-            if (c > 0) log('CDN utama gagal, mencoba CDN cadangan…', 'warn');
+            if (c > 0) log('Primary CDN failed, trying backup CDN…', 'warn');
             for (var attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
                 if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError');
                 var timed = withTimeout(signal, REQUEST_TIMEOUT_MS);
@@ -972,15 +972,15 @@ import {
                     var res = await fetch(buildProxyUrl(url, APP_REFERER), { signal: timed.signal, cache: 'no-store' });
                     if (!res.ok) {
                         var detail = await readErrorDetail(res);
-                        throw appError('IMAGE_HTTP', 'Proxy membalas HTTP ' + res.status + (detail ? ' — ' + detail : ''));
+                        throw appError('IMAGE_HTTP', 'Proxy returned HTTP ' + res.status + (detail ? ' — ' + detail : ''));
                     }
                     var type = res.headers.get('content-type') || '';
                     if (type && !/^image\//i.test(type) && type.indexOf('octet-stream') < 0) {
                         if (res.body) { try { await res.body.cancel(); } catch (e) {} }
-                        throw appError('IMAGE_TYPE', 'Proxy mengembalikan data bukan gambar (' + type + ')');
+                        throw appError('IMAGE_TYPE', 'Proxy returned non-image data (' + type + ')');
                     }
                     var blob = await res.blob();
-                    if (blob.size < 100) throw appError('IMAGE_SMALL', 'Gambar terlalu kecil');
+                    if (blob.size < 100) throw appError('IMAGE_SMALL', 'Image is too small');
                     var ext = extensionFromUrl(url);
                     // Content sniffing: CDN URLs can lack an extension or end in
                     // the wrong one (e.g. .jpg serving WebP/PNG). Trust the bytes.
@@ -996,17 +996,17 @@ import {
                     return { blob: blob, ext: ext };
                 } catch (err) {
                     if (signal && signal.aborted) throw err;
-                    if (timed.didTimeout()) lastErr = appError('IMAGE_TIMEOUT', 'Waktu habis saat mengunduh gambar');
-                    else if (err && err.name === 'TypeError') lastErr = appError('IMAGE_NETWORK', 'Koneksi ke proxy gagal');
+                    if (timed.didTimeout()) lastErr = appError('IMAGE_TIMEOUT', 'Timed out while downloading the image');
+                    else if (err && err.name === 'TypeError') lastErr = appError('IMAGE_NETWORK', 'Could not connect to the proxy');
                     else lastErr = err;
                 } finally { timed.cancel(); }
                 if (attempt < MAX_ATTEMPTS) {
-                    log('   coba lagi ' + (attempt + 1) + '/' + MAX_ATTEMPTS + ' (' + lastErr.message + ')', 'warn');
+                    log('   retry ' + (attempt + 1) + '/' + MAX_ATTEMPTS + ' (' + lastErr.message + ')', 'warn');
                     await delay(700 * attempt, signal);
                 }
             }
         }
-        throw lastErr || appError('IMAGE_FAILED', 'Gagal mengunduh gambar');
+        throw lastErr || appError('IMAGE_FAILED', 'Failed to download image');
     }
 
     // ============================================================
@@ -1016,11 +1016,11 @@ import {
         return (status === 'top' || status === 'bottom') ? 'cut' : status;
     }
     function tagFor(status) {
-        if (status === 'top') return 'ATAS';
-        if (status === 'bottom') return 'BAWAH';
-        if (status === 'keep') return 'UTUH';
-        if (status === 'skip') return 'SKIP';
-        return 'GAGAL';
+        if (status === 'top') return 'TOP';
+        if (status === 'bottom') return 'BOTTOM';
+        if (status === 'keep') return 'INTACT';
+        if (status === 'skip') return 'SKIPPED';
+        return 'FAILED';
     }
     function passFilter(r) {
         var kind = statusKind(r.status);
@@ -1034,18 +1034,18 @@ import {
         var rows = results.filter(Boolean);
         if (rows.length === 0) {
             reportSection.hidden = true;
-            reportCount.textContent = '0 halaman';
+            reportCount.textContent = '0 pages';
             reportList.replaceChildren();
             return;
         }
         reportSection.hidden = false;
         reportWrap.hidden = false;
-        reportCount.textContent = rows.length + ' halaman';
+        reportCount.textContent = rows.length + (rows.length === 1 ? ' page' : ' pages');
         var counts = { total: rows.length, top: 0, bottom: 0, keep: 0, skip: 0, fail: 0 };
         rows.forEach(function (r) { if (counts[r.status] !== undefined) counts[r.status]++; });
         var cut = counts.top + counts.bottom;
-        reportSummary.textContent = counts.total + ' halaman — ' + cut + ' dipotong (atas ' + counts.top + ' · bawah ' + counts.bottom + ') · ' +
-            counts.keep + ' utuh · ' + counts.skip + ' dilewati · ' + counts.fail + ' gagal';
+        reportSummary.textContent = counts.total + (counts.total === 1 ? ' page' : ' pages') + ' — ' + cut + ' trimmed (top ' + counts.top + ' · bottom ' + counts.bottom + ') · ' +
+            counts.keep + ' intact · ' + counts.skip + ' skipped · ' + counts.fail + ' failed';
         document.querySelectorAll('.report-tools .chip').forEach(function (chip) {
             var filter = chip.dataset.f;
             var count = filter === 'all' ? counts.total : filter === 'cut' ? cut : filter === 'keep' ? counts.keep : (counts.fail + counts.skip);
@@ -1059,7 +1059,7 @@ import {
         if (visible.length === 0) {
             var empty = document.createElement('div');
             empty.className = 'rep-empty';
-            empty.textContent = 'Tidak ada yang cocok dengan filter atau pencarian.';
+            empty.textContent = 'Nothing matches the current filter or search.';
             fragment.appendChild(empty);
         }
         visible.forEach(function (r) {
@@ -1082,7 +1082,7 @@ import {
             name.textContent = r.name;
             var sub = document.createElement('span');
             sub.className = 'report-sub';
-            sub.textContent = (r.w || '?') + '×' + (r.h || '?') + 'px · skor ' + fmtScore(r.topScore) + '/' + fmtScore(r.bottomScore);
+            sub.textContent = (r.w || '?') + '×' + (r.h || '?') + 'px · score ' + fmtScore(r.topScore) + '/' + fmtScore(r.bottomScore);
             main.appendChild(name); main.appendChild(sub);
             var tag = document.createElement('span');
             tag.className = 'report-tag ' + (kind === 'cut' ? 'cut' : r.status === 'keep' ? 'keep' : r.status === 'skip' ? 'skip' : 'fail');
@@ -1094,13 +1094,13 @@ import {
             detail.hidden = true;
             var lines = [];
             var saved = (r.origSize || 0) - (r.finalSize || 0);
-            lines.push('Ukuran: ' + fmtBytes(r.origSize) + ' → ' + fmtBytes(r.finalSize) + (saved > 0 ? ' (hemat ' + fmtBytes(saved) + ')' : ''));
+            lines.push('Size: ' + fmtBytes(r.origSize) + ' → ' + fmtBytes(r.finalSize) + (saved > 0 ? ' (saved ' + fmtBytes(saved) + ')' : ''));
             if (kind === 'cut') {
-                lines.push('Hasil: ' + r.w + '×' + r.h + ' → ' + r.w + '×' + Math.max(0, (r.h || 0) - (r.cropTop || 0) - (r.cropBot || 0)) +
-                    ' (potong atas ' + (r.cropTop || 0) + 'px, bawah ' + (r.cropBot || 0) + 'px)');
+                lines.push('Result: ' + r.w + '×' + r.h + ' → ' + r.w + '×' + Math.max(0, (r.h || 0) - (r.cropTop || 0) - (r.cropBot || 0)) +
+                    ' (trimmed top ' + (r.cropTop || 0) + 'px, bottom ' + (r.cropBot || 0) + 'px)');
             }
-            lines.push('Ambang: ' + MATCH_THRESHOLD);
-            if (r.note) lines.push('Catatan: ' + r.note);
+            lines.push('Threshold: ' + MATCH_THRESHOLD);
+            if (r.note) lines.push('Note: ' + r.note);
             lines.forEach(function (text) {
                 var line = document.createElement('div');
                 line.textContent = text;
@@ -1146,8 +1146,8 @@ import {
     }
     function logSummary() {
         var counts = countResults();
-        log('Selesai: ' + counts.saved + ' tersimpan (atas ' + counts.top + ', bawah ' + counts.bottom +
-            ', kedua sisi ' + counts.both + ', dilewati ' + counts.skip + ', utuh ' + counts.keep + ', gagal ' + counts.fail + ')',
+        log('Done: ' + counts.saved + ' saved (top ' + counts.top + ', bottom ' + counts.bottom +
+            ', both edges ' + counts.both + ', skipped ' + counts.skip + ', intact ' + counts.keep + ', failed ' + counts.fail + ')',
             counts.fail ? 'warn' : 'ok');
     }
 
@@ -1171,8 +1171,8 @@ import {
                 var img = await decodeImage(raw.blob);
                 var w = img.naturalWidth, h = img.naturalHeight;
                 if (!isAcceptableImage(img)) {
-                    log('   skip gambar kecil (' + w + '×' + h + ') — bukan halaman chapter', 'warn');
-                    results[i] = { idx: i, name: filename, w: w, h: h, origSize: raw.blob.size || 0, finalSize: 0, status: 'skip', note: 'ukuran ' + w + '×' + h };
+                    log('   skip small image (' + w + '×' + h + ') — not a chapter page', 'warn');
+                    results[i] = { idx: i, name: filename, w: w, h: h, origSize: raw.blob.size || 0, finalSize: 0, status: 'skip', note: 'size ' + w + '×' + h };
                     return;
                 }
                 var top = checkBannerRegion(img, 'top');
@@ -1180,7 +1180,7 @@ import {
                 var base = { idx: i, name: filename, w: w, h: h, origSize: raw.blob.size || 0, topScore: top.score, bottomScore: bottom.score };
 
                 if (top.isFullImageBanner && top.isBanner) {
-                    log('   skip banner penuh (' + top.confidence + ', skor ' + top.score.toFixed(3) + ')', 'warn');
+                    log('   skip full-page banner (' + top.confidence + ', score ' + top.score.toFixed(3) + ')', 'warn');
                     results[i] = Object.assign({}, base, { finalSize: raw.blob.size || 0, status: 'skip', note: 'full-image ' + top.confidence });
                     return;
                 }
@@ -1195,23 +1195,23 @@ import {
                     finalBlob = await cropBanners(img, cutTop, cutBot);
                     if (cutTop && cutBot) {
                         status = top.score >= bottom.score ? 'top' : 'bottom';
-                        note = 'atas+bawah (atas ' + top.score.toFixed(3) + ', bawah ' + bottom.score.toFixed(3) + ')';
+                        note = 'top+bottom (top ' + top.score.toFixed(3) + ', bottom ' + bottom.score.toFixed(3) + ')';
                     } else if (cutTop) {
                         status = 'top';
-                        note = 'skor ' + top.score.toFixed(3) + ' ' + top.confidence;
+                        note = 'score ' + top.score.toFixed(3) + ' ' + top.confidence;
                     } else {
                         status = 'bottom';
-                        note = 'skor ' + bottom.score.toFixed(3) + ' ' + bottom.confidence;
+                        note = 'score ' + bottom.score.toFixed(3) + ' ' + bottom.confidence;
                     }
                     ext = 'jpg';
                     filename = pageName(i, 'jpg');
-                    log('   potong ' + (cutTop && cutBot ? 'atas+bawah' : status === 'top' ? 'atas' : 'bawah') +
+                    log('   trimmed ' + (cutTop && cutBot ? 'top+bottom' : status === 'top' ? 'top' : 'bottom') +
                         ' (' + note + ')', 'warn');
                 } else {
                     finalBlob = raw.blob;
                     status = 'keep';
-                    note = wantedCut ? 'crop dilewati agar konten cukup' : 'di bawah ambang ' + MATCH_THRESHOLD;
-                    log('   utuh (atas ' + top.score.toFixed(3) + ', bawah ' + bottom.score.toFixed(3) + ')', 'ok');
+                    note = wantedCut ? 'crop skipped to keep enough content' : 'below threshold ' + MATCH_THRESHOLD;
+                    log('   intact (top ' + top.score.toFixed(3) + ', bottom ' + bottom.score.toFixed(3) + ')', 'ok');
                 }
                 results[i] = Object.assign({}, base, {
                     name: filename, finalSize: finalBlob ? finalBlob.size || 0 : 0, status: status, note: note,
@@ -1220,12 +1220,12 @@ import {
                 if (finalBlob) run.files[i] = { name: filename, blob: finalBlob };
             } catch (err) {
                 if (err.name === 'AbortError') throw err;
-                var message = (err && err.message) || 'Gagal mengunduh gambar';
-                log('   gagal: ' + message, 'err');
+                var message = (err && err.message) || 'Failed to download image';
+                log('   failed: ' + message, 'err');
                 results[i] = { idx: i, name: filename, w: 0, h: 0, origSize: 0, finalSize: 0, status: 'fail', topScore: NaN, bottomScore: NaN, note: message };
             } finally {
                 completed++;
-                setProgress((completed / total) * 90, 'Unduh ' + completed + '/' + total);
+                setProgress((completed / total) * 90, 'Downloading ' + completed + '/' + total);
                 renderReport();
             }
             if (IMAGE_FETCH_DELAY_MS > 0) await delay(IMAGE_FETCH_DELAY_MS, signal);
@@ -1239,10 +1239,10 @@ import {
         keys.forEach(function (i) {
             zip.file(lastRun.files[i].name, lastRun.files[i].blob);
         });
-        log('Menyusun ZIP (' + keys.length + ' halaman)…');
-        setProgress(95, 'Menyusun ZIP…');
+        log('Building ZIP (' + keys.length + ' pages)…');
+        setProgress(95, 'Building ZIP…');
         return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } },
-            function (metadata) { setProgress(90 + metadata.percent * 0.1, 'Menyusun ZIP…'); });
+            function (metadata) { setProgress(90 + metadata.percent * 0.1, 'Building ZIP…'); });
     }
 
     function triggerZipDownload(zipBlob, title) {
@@ -1252,8 +1252,8 @@ import {
         anchor.download = zipName;
         anchor.click();
         setTimeout(function () { URL.revokeObjectURL(anchor.href); }, 1000);
-        log('ZIP tersimpan sebagai "' + zipName + '"', 'ok');
-        setProgress(100, 'Selesai');
+        log('ZIP saved as "' + zipName + '"', 'ok');
+        setProgress(100, 'Done');
         return zipName;
     }
 
@@ -1261,38 +1261,38 @@ import {
         var failed = failedIndices();
         if (!failed.length) return;
         showAlert('download',
-            prefix + ' ' + failed.length + ' halaman gagal diunduh. Coba ulang hanya halaman yang gagal; ZIP akan disusun ulang.',
-            { kind: 'warn', retryLabel: 'Coba halaman gagal', onRetry: retryFailedPages });
+            prefix + ' ' + failed.length + (failed.length === 1 ? ' page' : ' pages') + ' failed to download. Retry only the failed pages; the ZIP will be rebuilt.',
+            { kind: 'warn', retryLabel: 'Retry failed pages', onRetry: retryFailedPages });
     }
 
     async function retryFailedPages() {
         if (isProcessing || !lastRun || !bannerReady) return;
         if (!navigator.onLine) {
-            log('Tidak ada koneksi internet.', 'err');
-            showAlert('download', 'Tidak ada koneksi internet. Sambungkan perangkat lalu coba lagi.', {
-                kind: 'warn', retryLabel: 'Coba lagi', onRetry: retryFailedPages
+            log('No internet connection.', 'err');
+            showAlert('download', 'No internet connection. Connect your device and try again.', {
+                kind: 'warn', retryLabel: 'Try again', onRetry: retryFailedPages
             });
             return;
         }
         var failed = failedIndices();
         if (!failed.length) { hideAlert('download'); return; }
         beginProcessing(false);
-        setProgress(5, 'Mencoba ulang halaman gagal…');
+        setProgress(5, 'Retrying failed pages…');
         try {
-            log('Mencoba ulang ' + failed.length + ' halaman yang gagal…');
+            log('Retrying ' + failed.length + ' failed ' + (failed.length === 1 ? 'page' : 'pages') + '…');
             await downloadAndCrop(lastRun, failed, currentAbortController.signal);
             logSummary();
             var zipBlob = await buildZipFromRun();
-            if (!zipBlob) throw appError('ALL_FAILED', 'Tidak ada halaman yang berhasil diunduh');
+            if (!zipBlob) throw appError('ALL_FAILED', 'No pages downloaded successfully');
             triggerZipDownload(zipBlob, lastRun.title);
-            if (failedIndices().length) offerRetryFailed('ZIP diperbarui, tetapi masih ada');
-            else log('Semua halaman berhasil diunduh.', 'ok');
+            if (failedIndices().length) offerRetryFailed('ZIP updated, but');
+            else log('All pages downloaded successfully.', 'ok');
         } catch (err) {
             if (err.name === 'AbortError') {
-                log('Unduhan dibatalkan.', 'err');
+                log('Download cancelled.', 'err');
             } else {
-                log('Gagal mencoba ulang: ' + ((err && err.message) || err), 'err');
-                offerRetryFailed('Masih ada');
+                log('Retry failed: ' + ((err && err.message) || err), 'err');
+                offerRetryFailed('Still');
             }
         } finally {
             endProcessing();
@@ -1314,7 +1314,7 @@ import {
         downloadBtn.classList.add('loading');
         setResetButtonLabel(true);
         showProgress(true);
-        setProgress(fresh ? 2 : 5, fresh ? 'Menghubungi proxy…' : 'Mencoba ulang halaman gagal…');
+        setProgress(fresh ? 2 : 5, fresh ? 'Connecting to proxy…' : 'Retrying failed pages…');
         urlInput.disabled = true;
     }
 
@@ -1332,9 +1332,9 @@ import {
         if (event && typeof event.preventDefault === 'function') event.preventDefault();
         if (isProcessing) return;
         if (!navigator.onLine) {
-            log('Tidak ada koneksi internet.', 'err');
-            showAlert('download', 'Tidak ada koneksi internet. Sambungkan perangkat lalu coba lagi.', {
-                kind: 'warn', retryLabel: 'Coba lagi', onRetry: startDownload
+            log('No internet connection.', 'err');
+            showAlert('download', 'No internet connection. Connect your device and try again.', {
+                kind: 'warn', retryLabel: 'Try again', onRetry: startDownload
             });
             return;
         }
@@ -1354,36 +1354,36 @@ import {
         urlInput.classList.remove('shake');
         hideAlert('input');
         if (!bannerReady) {
-            log('Templat OpenCV belum siap.', 'warn');
+            log('OpenCV templates are not ready.', 'warn');
             showAlert('opencv', describeDownloadError(appError('OPENCV_NOT_READY')), {
-                retryLabel: opencvReady ? 'Muat ulang templat' : 'Muat ulang OpenCV',
+                retryLabel: opencvReady ? 'Reload templates' : 'Reload OpenCV',
                 onRetry: opencvReady ? retryBannerTemplates : retryOpenCv
             });
             return;
         }
         beginProcessing(true);
-        log('Memeriksa koneksi…');
+        log('Checking connection…');
         if (!await checkRealConnection()) {
-            log('Proxy tidak dapat dijangkau. Periksa koneksi internet lalu coba lagi.', 'err');
+            log('Could not reach the proxy. Check your internet connection and try again.', 'err');
             endProcessing();
             showAlert('download', describeDownloadError(appError('PROXY_UNREACHABLE')), {
-                retryLabel: 'Coba lagi', onRetry: startDownload
+                retryLabel: 'Try again', onRetry: startDownload
             });
             return;
         }
         try {
             var candidates = convertChapterUrlCandidates(parsed.url);
-            log('Mengambil data chapter…');
-            setProgress(8, 'Mengambil data chapter…');
+            log('Fetching chapter data…');
+            setProgress(8, 'Fetching chapter data…');
             var fetched = await fetchChapterHtmlWithFallback(candidates, currentAbortController.signal);
-            log('Data chapter diterima');
+            log('Chapter data received');
             var chapterTitle = extractChapterTitle(fetched.html);
-            log('Judul: "' + chapterTitle + '"');
+            log('Title: "' + chapterTitle + '"');
             var imageLinks = extractImageLinks(fetched.html, fetched.url, DOMParser);
-            log(imageLinks.length + ' gambar ditemukan');
-            if (imageLinks.length === 0) throw appError('NO_IMAGES', 'Tidak ada gambar chapter yang ditemukan');
+            log(imageLinks.length + (imageLinks.length === 1 ? ' image found' : ' images found'));
+            if (imageLinks.length === 0) throw appError('NO_IMAGES', 'No chapter images found');
             if (imageLinks.length > MAX_IMAGES) {
-                log('Ditemukan ' + imageLinks.length + ' gambar, dibatasi ' + MAX_IMAGES + '.', 'warn');
+                log('Found ' + imageLinks.length + ' images, capped at ' + MAX_IMAGES + '.', 'warn');
                 imageLinks = imageLinks.slice(0, MAX_IMAGES);
             }
             lastRun = { links: imageLinks, title: chapterTitle, files: {} };
@@ -1392,23 +1392,23 @@ import {
             logSummary();
             if (Object.keys(lastRun.files).length === 0) {
                 var counts = countResults();
-                if (counts.fail === 0 && counts.skip > 0) throw appError('NO_VALID_PAGES', 'Semua gambar terlalu kecil atau bukan halaman chapter');
-                throw appError('ALL_FAILED', 'Semua gambar gagal diunduh');
+                if (counts.fail === 0 && counts.skip > 0) throw appError('NO_VALID_PAGES', 'All images were too small or not chapter pages');
+                throw appError('ALL_FAILED', 'All images failed to download');
             }
             var zipBlob = await buildZipFromRun();
-            if (!zipBlob) throw appError('ALL_FAILED', 'ZIP kosong');
+            if (!zipBlob) throw appError('ALL_FAILED', 'Empty ZIP');
             var zipName = triggerZipDownload(zipBlob, chapterTitle);
-            if (failedIndices().length) offerRetryFailed('ZIP tersimpan, tetapi');
-            else showAlert('download', 'ZIP "' + zipName + '" tersimpan di perangkatmu.', { kind: 'ok' });
+            if (failedIndices().length) offerRetryFailed('ZIP saved, but');
+            else showAlert('download', 'ZIP "' + zipName + '" saved to your device.', { kind: 'ok' });
         } catch (err) {
             if (err && (err.name === 'AbortError' || (currentAbortController && currentAbortController.signal.aborted))) {
-                log('Unduhan dibatalkan.', 'err');
+                log('Download cancelled.', 'err');
             } else {
                 log('Error: ' + ((err && err.message) || err), 'err');
                 var code = err && err.code;
                 var retryable = code !== 'NO_IMAGES' && code !== 'NO_VALID_PAGES';
                 showAlert('download', describeDownloadError(err), retryable ? {
-                    retryLabel: 'Coba lagi', onRetry: startDownload
+                    retryLabel: 'Try again', onRetry: startDownload
                 } : null);
             }
         } finally {
@@ -1419,7 +1419,7 @@ import {
     function resetUI() {
         if (isProcessing) {
             if (currentAbortController) currentAbortController.abort();
-            log('Membatalkan…', 'warn');
+            log('Cancelling…', 'warn');
             return;
         }
         urlInput.value = '';
@@ -1430,9 +1430,9 @@ import {
         renderReport();
         hideAlert();
         showProgress(false);
-        setProgress(0, 'Progres');
+        setProgress(0, 'Progress');
         stepperSteps.forEach(function (el) { el.classList.remove('done', 'active'); });
-        logBox.textContent = 'Siap.';
+        logBox.textContent = 'Ready.';
         downloadBtn.classList.remove('loading');
         downloadBtn.removeAttribute('aria-busy');
         setResetButtonLabel(false);
@@ -1443,10 +1443,10 @@ import {
         var label = resetBtn.querySelector('.reset-label');
         var undoIcon = resetBtn.querySelector('.reset-icon');
         var cancelIcon = resetBtn.querySelector('.cancel-icon');
-        label.textContent = cancelling ? 'Batal' : 'Reset';
+        label.textContent = cancelling ? 'Cancel' : 'Reset';
         undoIcon.hidden = cancelling;
         cancelIcon.hidden = !cancelling;
-        resetBtn.title = cancelling ? 'Batalkan unduhan berjalan' : '';
+        resetBtn.title = cancelling ? 'Cancel the running download' : '';
     }
 
     // ============================================================
@@ -1468,7 +1468,7 @@ import {
             localStorage.setItem('baozi_opencv_threshold', String(MATCH_THRESHOLD));
         } catch (e) {}
         settingsModal.close();
-        log('Pengaturan disimpan.', 'ok');
+        log('Settings saved.', 'ok');
     }
     function validateReportForm() {
         var issue = $('reportIssue');
@@ -1477,7 +1477,7 @@ import {
         var length = issue.value.trim().length;
         var valid = length >= 5 && length <= 1000;
         group.classList.toggle('error', !valid);
-        error.textContent = length > 1000 ? 'Deskripsi maksimal 1000 karakter.' : 'Isi deskripsi minimal 5 karakter.';
+        error.textContent = length > 1000 ? 'Description must be 1000 characters or fewer.' : 'Please enter at least 5 characters.';
         error.hidden = valid;
         issue.setAttribute('aria-invalid', valid ? 'false' : 'true');
         return valid;
@@ -1517,8 +1517,8 @@ import {
                 throw appError('REPORT_HTTP', 'HTTP ' + res.status + (detail ? ' — ' + detail : ''), { status: res.status });
             }
         } catch (err) {
-            if (timed.didTimeout()) throw appError('TIMEOUT', 'Waktu habis saat mengirim laporan');
-            if (err && err.name === 'TypeError') throw appError('REPORT_NETWORK', 'Koneksi ke proxy gagal');
+            if (timed.didTimeout()) throw appError('TIMEOUT', 'Sending the report timed out');
+            if (err && err.name === 'TypeError') throw appError('REPORT_NETWORK', 'Could not connect to the proxy');
             throw err;
         } finally {
             timed.cancel();
@@ -1532,9 +1532,9 @@ import {
     }
 
     // ============================================================
-    // TABS: mode URL vs Cari — dua menu dipisah dalam satu panel,
-    // jadi halaman tidak jadi panjang oleh dua panel bertumpuk.
-    // Tab keyboard: panah kiri/kanan pindah tab.
+    // TABS: URL vs Search — two modes share one panel so the page does
+    // not grow long with two stacked panels.
+    // Keyboard: Left/Right arrows switch tabs.
     // ============================================================
     function switchTab(name) {
         if (!urlTab || !searchTab) return;
@@ -1560,11 +1560,11 @@ import {
     }
 
     // ============================================================
-    // SEARCH: cari judul -> daftar karya -> daftar chapter -> URL
-    // terisi otomatis. Endpoint /search & /series di worker corsproxy
-    // (parse server-side, jawaban JSON). Cover lewat proxy generik
-    // sebagai blob: (CSP img-src: 'self' data: blob:); gagal =>
-    // placeholder monogram.
+    // SEARCH: title -> works -> chapters -> URL filled in automatically.
+    // /search and /series are JSON endpoints on the corsproxy worker
+    // (parsed server-side). Covers go through the generic proxy as
+    // blob: URLs (CSP img-src: 'self' data: blob:); on failure =>
+    // monogram placeholder.
     // ============================================================
     var searchBusy = false;
     var lastSearchQuery = '';
@@ -1578,8 +1578,8 @@ import {
         coverBlobs = [];
     }
 
-    // Endpoint JSON di worker (bukan proxy generik): /search?q=… dan
-    // /series?slug=… — kedua route sudah ada di corsproxy (update Des 2026).
+    // JSON endpoints on the worker (not the generic proxy): /search?q=… and
+    // /series?slug=… — both routes exist in corsproxy (Dec 2026 update).
     function fetchSearchJson(path, params, signal) {
         var u = PROXY + path + '?' + new URLSearchParams(params).toString();
         return fetch(u, { cache: 'no-store', signal: signal || null })
@@ -1610,7 +1610,7 @@ import {
         fetch(buildProxyUrl(url, APP_REFERER), { cache: 'no-store' })
             .then(function (res) { return res.ok ? res.blob() : null; })
             .then(function (blob) {
-                if (!blob) throw new Error('cover tidak tersedia');
+                if (!blob) throw new Error('cover unavailable');
                 var u = URL.createObjectURL(blob);
                 coverBlobs.push(u);
                 img.addEventListener('error', function () {
@@ -1635,10 +1635,10 @@ import {
         searchList.hidden = false;
         searchBack.hidden = true;
         if (!works.length) {
-            setSearchStatus('Tidak ada hasil untuk "' + query + '".', 'err');
+            setSearchStatus('No results for "' + query + '".', 'err');
             return;
         }
-        setSearchStatus(works.length + ' hasil untuk "' + query + '"');
+        setSearchStatus(works.length + (works.length === 1 ? ' result' : ' results') + ' for "' + query + '"');
         works.forEach(function (w) {
             var btn = document.createElement('button');
             btn.type = 'button';
@@ -1679,7 +1679,7 @@ import {
         searchBtn.disabled = true;
         searchList.hidden = true;
         searchBack.hidden = true;
-        setSearchStatus('Memuat daftar chapter "' + w.title + '"…');
+        setSearchStatus('Loading chapters for "' + w.title + '"…');
         var signal = restartSearchAbort();
         fetchSearchJson('/series', { slug: w.slug }, signal)
             .then(function (data) {
@@ -1688,7 +1688,7 @@ import {
                     searchList.hidden = false;
                     searchBack.hidden = !lastSearchWorks;
                     openWork = null;
-                    setSearchStatus('Tidak ada chapter yang terbaca di halaman ini.', 'err');
+                    setSearchStatus('No chapters found on this page.', 'err');
                     return;
                 }
                 openWork = { slug: w.slug, title: (data && data.title) || w.title, chapters: chapters };
@@ -1699,7 +1699,7 @@ import {
                 searchList.hidden = false;
                 searchBack.hidden = !lastSearchWorks;
                 openWork = null;
-                setSearchStatus('Gagal memuat daftar chapter' + (err && err.message ? ' — ' + err.message : '') + '.', 'err');
+                setSearchStatus('Failed to load chapters' + (err && err.message ? ' — ' + err.message : '') + '.', 'err');
             })
             .then(function () {
                 searchBusy = false;
@@ -1712,7 +1712,7 @@ import {
         searchList.textContent = '';
         searchList.hidden = false;
         searchBack.hidden = false;
-        setSearchStatus(work.title + ' · ' + work.chapters.length + ' chapter (terbaru di atas)');
+        setSearchStatus(work.title + ' · ' + work.chapters.length + (work.chapters.length === 1 ? ' chapter' : ' chapters') + ' (newest first)');
         var total = work.chapters.length;
         work.chapters.forEach(function (ch, i) {
             var btn = document.createElement('button');
@@ -1739,8 +1739,8 @@ import {
         urlInput.removeAttribute('aria-invalid');
         urlInput.classList.remove('shake');
         updateDownloadBtn();
-        log('Pilih chapter: ' + work.title + ' ' + (chapter.title || ''), 'ok');
-        // URL terisi — balik ke tab URL supaya tombol Unduh terlihat.
+        log('Chapter selected: ' + work.title + ' ' + (chapter.title || ''), 'ok');
+        // URL filled in — switch back to the URL tab so the Download button is visible.
         switchTab('url');
         urlInput.scrollIntoView({ block: 'center' });
         urlInput.focus({ preventScroll: true });
@@ -1750,7 +1750,7 @@ import {
         e.preventDefault();
         var q = searchInput.value.trim();
         if (!q) {
-            setSearchStatus('Ketik judul komik dulu.', 'err');
+            setSearchStatus('Type a comic title first.', 'err');
             return;
         }
         if (searchBusy) return;
@@ -1758,7 +1758,7 @@ import {
         searchBtn.disabled = true;
         searchList.hidden = true;
         searchBack.hidden = true;
-        setSearchStatus('Mencari "' + q + '"…');
+        setSearchStatus('Searching for "' + q + '"…');
         lastSearchQuery = q;
         var signal = restartSearchAbort();
         fetchSearchJson('/search', { source: 'twmanga', q: q }, signal)
@@ -1770,7 +1770,7 @@ import {
             .catch(function (err) {
                 if (err && err.name === 'AbortError') return;
                 lastSearchWorks = null;
-                setSearchStatus('Pencarian gagal' + (err && err.message ? ' — ' + err.message : '') + '.', 'err');
+                setSearchStatus('Search failed' + (err && err.message ? ' — ' + err.message : '') + '.', 'err');
             })
             .then(function () {
                 searchBusy = false;
@@ -1846,22 +1846,22 @@ import {
             hideReportFeedback();
             button.disabled = true;
             button.setAttribute('aria-busy', 'true');
-            button.textContent = 'Mengirim…';
+            button.textContent = 'Sending…';
             try {
                 await sendReportToDiscord($('reportNickname').value.trim(), $('reportIssue').value.trim());
                 $('reportNickname').value = '';
                 $('reportIssue').value = '';
                 resetReportValidation();
                 reportModal.close();
-                log('Laporan terkirim. Terima kasih!', 'ok');
-                showAlert('report', 'Laporan terkirim. Terima kasih!', { kind: 'ok' });
+                log('Report sent. Thank you!', 'ok');
+                showAlert('report', 'Report sent. Thank you!', { kind: 'ok' });
             } catch (e) {
                 showReportFeedback(describeReportError(e), 'err');
-                log('Gagal mengirim laporan: ' + ((e && e.message) || e), 'err');
+                log('Failed to send report: ' + ((e && e.message) || e), 'err');
             } finally {
                 button.disabled = false;
                 button.removeAttribute('aria-busy');
-                button.textContent = 'Kirim laporan';
+                button.textContent = 'Send report';
             }
         });
 

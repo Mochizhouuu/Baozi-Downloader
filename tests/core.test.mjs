@@ -233,28 +233,28 @@ test('normalizeChapterInput validates pasted chapter links', () => {
     assert.equal(r.host, 'www.twmanga.com');
 });
 
-test('friendly Indonesian error messages cover input, download, and report failures', () => {
-    assert.match(describeInputProblem({ code: 'empty' }), /Tempel URL chapter/);
-    assert.match(describeInputProblem({ code: 'host', host: 'evil.example' }), /Domain "evil\.example" tidak didukung/);
-    assert.match(describeInputProblem({ code: 'format' }), /Format URL tidak valid/);
+test('friendly error messages cover input, download, and report failures', () => {
+    assert.match(describeInputProblem({ code: 'empty' }), /Paste a chapter URL first/);
+    assert.match(describeInputProblem({ code: 'host', host: 'evil.example' }), /Domain "evil\.example" is not supported/);
+    assert.match(describeInputProblem({ code: 'format' }), /Invalid URL format/);
 
-    assert.match(describeDownloadError({ code: 'PROXY_UNREACHABLE' }), /Proxy tidak dapat dijangkau/);
-    assert.match(describeDownloadError({ code: 'CHAPTER_FETCH', message: 'HTTP 403' }), /Gagal mengambil halaman chapter/);
-    assert.match(describeDownloadError({ code: 'NO_IMAGES' }), /Tidak ada gambar chapter/);
-    assert.match(describeDownloadError({ code: 'ALL_FAILED' }), /Semua gambar gagal diunduh/);
-    assert.match(describeDownloadError({ name: 'AbortError' }), /dibatalkan/);
-    assert.match(describeDownloadError(new Error('Timeout saat menghubungi proxy')), /Waktu habis/);
-    assert.match(describeDownloadError(new TypeError('Failed to fetch')), /Koneksi ke proxy gagal/);
-    assert.match(describeDownloadError(new Error('aneh')), /Terjadi kesalahan saat mengunduh/);
+    assert.match(describeDownloadError({ code: 'PROXY_UNREACHABLE' }), /Could not reach the proxy/);
+    assert.match(describeDownloadError({ code: 'CHAPTER_FETCH', message: 'HTTP 403' }), /Failed to fetch the chapter page/);
+    assert.match(describeDownloadError({ code: 'NO_IMAGES' }), /No chapter images found/);
+    assert.match(describeDownloadError({ code: 'ALL_FAILED' }), /All images failed to download/);
+    assert.match(describeDownloadError({ name: 'AbortError' }), /cancelled/);
+    assert.match(describeDownloadError(new Error('Request timed out while contacting the proxy')), /Request timed out/);
+    assert.match(describeDownloadError(new TypeError('Failed to fetch')), /Could not connect to the proxy/);
+    assert.match(describeDownloadError(new Error('weird')), /Something went wrong while downloading/);
 
-    assert.match(describeReportError({ code: 'TIMEOUT' }), /Waktu habis/);
-    assert.match(describeReportError({ status: 429 }), /Terlalu banyak laporan/);
-    assert.match(describeReportError({ status: 403 }), /Laporan ditolak/);
-    assert.match(describeReportError({ status: 503 }), /tidak tersedia/);
-    assert.match(describeReportError({ status: 413 }), /terlalu panjang/i);
-    assert.match(describeReportError({ status: 400 }), /tidak valid/);
-    assert.match(describeReportError({ status: 502 }), /server membalas 502/);
-    assert.match(describeReportError(new TypeError('Failed to fetch')), /Periksa koneksi internet/);
+    assert.match(describeReportError({ code: 'TIMEOUT' }), /Sending the report timed out/);
+    assert.match(describeReportError({ status: 429 }), /Too many reports/);
+    assert.match(describeReportError({ status: 403 }), /Report rejected/);
+    assert.match(describeReportError({ status: 503 }), /temporarily unavailable/);
+    assert.match(describeReportError({ status: 413 }), /Report is too long/i);
+    assert.match(describeReportError({ status: 400 }), /Invalid report/);
+    assert.match(describeReportError({ status: 502 }), /server returned 502/);
+    assert.match(describeReportError(new TypeError('Failed to fetch')), /Check your internet connection/);
 });
 
 test('extractImageLinks falls back to raw URL regex when no usable <img> exists', () => {
