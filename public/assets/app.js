@@ -104,6 +104,12 @@ import {
     var formAlertRetry = $('formAlertRetry');
     var formAlertClose = $('formAlertClose');
     var reportFeedback = $('reportFeedback');
+    var searchForm = $('searchForm');
+    var searchInput = $('searchInput');
+    var searchBtn = $('searchBtn');
+    var searchBack = $('searchBack');
+    var searchStatus = $('searchStatus');
+    var searchList = $('searchList');
 
     // ============================================================
     // THEME (system default, explicit light/dark stored locally)
@@ -447,10 +453,13 @@ import {
     // ============================================================
     // NETWORK STATE + PROXY PROBE
     // ============================================================
+    // Status jaringan dikomunikasikan lewat chip OpenCV dan tombol Unduh,
+    // bukan baris log: hanya event offline yang tercatat di log.
+    window._wasOnline = navigator.onLine;
     function updateOnlineStatus() {
         if (navigator.onLine) {
             if (bannerReady && !isProcessing) downloadBtn.disabled = false;
-            if (!window._wasOnline) { log('Koneksi internet kembali.'); window._wasOnline = true; }
+            window._wasOnline = true;
         } else {
             downloadBtn.disabled = true;
             if (window._wasOnline !== false) { log('Tidak ada koneksi internet.', 'err'); window._wasOnline = false; }
@@ -1519,11 +1528,254 @@ import {
     }
 
     // ============================================================
+    // SEARCH: cari judul -> daftar karya -> daftar chapter -> URL
+    // terisi otomatis. Halaman search & series twmanga adalah HTML
+    // publik; diambil lewat proxy yang sama dengan pipeline chapter.
+    // Cover lewat proxy sebagai blob: (CSP img-src: 'self' data:
+    // blob:); gagal => placeholder monogram.
+    // ============================================================
+    var TWMANGA_BASE = 'https://www.twmanga.com';
+    var searchBusy = false;
+    var lastSearchQuery = '';
+    var lastSearchWorks = null;
+    var openWork = null;
+    var coverBlobs = [];
+
+    function revokeCoverBlobs() {
+        coverBlobs.forEach(function (u) { URL.revokeObjectURL(u); });
+        coverBlobs = [];
+    }
+
+    function parseSearchWorks(html) {
+        // Tiap hasil: <a href="/comic/{slug}" title="{judul}"
+        // class="comics-card__poster …"><amp-img src="{cover}">
+        // (markup twmanga; dedupe via slug).
+        var re = /<a href="\/comic\/([^"?#]+)"[^>]*title="([^"]+)"[^>]*class="comics-card__poster[^"]*"[\s\S]*?<amp-img[^>]*src="([^"]+)"/gi;
+        var seen = {};
+        var works = [];
+        var m;
+        while ((m = re.exec(html)) !== null) {
+            var slug = m[1].trim();
+            if (!slug || seen[slug]) continue;
+            seen[slug] = true;
+            works.push({ slug: slug, title: m[2].trim(), cover: (m[3] || '').replace(/&amp;/g, '&') });
+            if (works.length >= 30) break;
+        }
+        return works;
+    }
+
+    function parseWorkChapters(html, slug) {
+        // Link chapter di halaman series twmanga:
+        // /user/page_direct?comic_id={slug}&section_slot={S}&chapter_slot={C}
+        // (di-render dua kali di HTML; dedupe + urut eksplisit terbaru->terlama).
+        var re = /<a href="\/user\/page_direct\?comic_id=([^&]+)&amp;section_slot=(\d+)&amp;chapter_slot=(\d+)"[^>]*class="comics-chapters__item"[^>]*><div[^>]*><span[^>]*>([^<]+)<\/span>/g;
+        var seen = {};
+        var chapters = [];
+        var m;
+        while ((m = re.exec(html)) !== null) {
+            var key = m[2] + '_' + m[3];
+            if (seen[key]) continue;
+            seen[key] = true;
+            chapters.push({
+                section: parseInt(m[2], 10),
+                slot: parseInt(m[3], 10),
+                title: m[4].trim(),
+                url: TWMANGA_BASE + '/comic/chapter/' + slug + '/' + m[2] + '_' + m[3] + '.html'
+            });
+        }
+        chapters.sort(function (a, b) { return (b.section - a.section) || (b.slot - a.slot); });
+        return chapters;
+    }
+
+    function setSearchStatus(message, kind) {
+        searchStatus.hidden = !message;
+        searchStatus.textContent = message || '';
+        searchStatus.classList.toggle('err', kind === 'err');
+    }
+
+    function loadCover(img, url, fallbackText) {
+        fetch(buildProxyUrl(url, APP_REFERER), { cache: 'no-store' })
+            .then(function (res) { return res.ok ? res.blob() : null; })
+            .then(function (blob) {
+                if (!blob) throw new Error('cover tidak tersedia');
+                var u = URL.createObjectURL(blob);
+                coverBlobs.push(u);
+                img.addEventListener('error', function () {
+                    swapCoverPlaceholder(img, fallbackText);
+                }, { once: true });
+                img.src = u;
+            })
+            .catch(function () { swapCoverPlaceholder(img, fallbackText); });
+    }
+
+    function swapCoverPlaceholder(img, text) {
+        if (img.parentNode && img.parentNode.classList.contains('search-cover-ph')) return;
+        var ph = document.createElement('span');
+        ph.className = 'search-cover search-cover-ph';
+        ph.textContent = text;
+        img.parentNode.replaceChild(ph, img);
+    }
+
+    function renderSearchWorks(works, query) {
+        revokeCoverBlobs();
+        searchList.textContent = '';
+        searchList.hidden = false;
+        searchBack.hidden = true;
+        if (!works.length) {
+            setSearchStatus('Tidak ada hasil untuk "' + query + '".', 'err');
+            return;
+        }
+        setSearchStatus(works.length + ' hasil untuk "' + query + '"');
+        works.forEach(function (w) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'search-item';
+            var cover;
+            if (w.cover) {
+                cover = document.createElement('img');
+                cover.className = 'search-cover';
+                cover.width = 40;
+                cover.height = 54;
+                cover.alt = '';
+                loadCover(cover, w.cover, w.title.charAt(0) || '?');
+            } else {
+                cover = document.createElement('span');
+                cover.className = 'search-cover search-cover-ph';
+                cover.textContent = w.title.charAt(0) || '?';
+            }
+            var main = document.createElement('span');
+            main.className = 'search-item-main';
+            var title = document.createElement('span');
+            title.className = 'search-item-title';
+            title.textContent = w.title;
+            var sub = document.createElement('span');
+            sub.className = 'search-item-sub';
+            sub.textContent = 'twmanga · ' + w.slug;
+            main.appendChild(title);
+            main.appendChild(sub);
+            btn.appendChild(cover);
+            btn.appendChild(main);
+            btn.addEventListener('click', function () { openWorkSeries(w); });
+            searchList.appendChild(btn);
+        });
+    }
+
+    function openWorkSeries(w) {
+        if (searchBusy) return;
+        searchBusy = true;
+        searchBtn.disabled = true;
+        searchList.hidden = true;
+        searchBack.hidden = true;
+        setSearchStatus('Memuat daftar chapter "' + w.title + '"…');
+        fetchViaProxy(TWMANGA_BASE + '/comic/' + encodeURIComponent(w.slug))
+            .then(function (html) {
+                var chapters = parseWorkChapters(html, w.slug);
+                if (!chapters.length) {
+                    searchList.hidden = false;
+                    searchBack.hidden = !lastSearchWorks;
+                    openWork = null;
+                    setSearchStatus('Tidak ada chapter yang terbaca di halaman ini.', 'err');
+                    return;
+                }
+                openWork = { slug: w.slug, title: w.title, chapters: chapters };
+                renderSearchChapters(openWork);
+            })
+            .catch(function (err) {
+                searchList.hidden = false;
+                searchBack.hidden = !lastSearchWorks;
+                openWork = null;
+                setSearchStatus('Gagal memuat daftar chapter' + (err && err.message ? ' — ' + err.message : '') + '.', 'err');
+            })
+            .then(function () {
+                searchBusy = false;
+                searchBtn.disabled = false;
+            });
+    }
+
+    function renderSearchChapters(work) {
+        revokeCoverBlobs();
+        searchList.textContent = '';
+        searchList.hidden = false;
+        searchBack.hidden = false;
+        setSearchStatus(work.title + ' · ' + work.chapters.length + ' chapter (terbaru di atas)');
+        var total = work.chapters.length;
+        work.chapters.forEach(function (ch, i) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'search-item';
+            var num = document.createElement('span');
+            num.className = 'search-item-num';
+            num.textContent = String(total - i);
+            var main = document.createElement('span');
+            main.className = 'search-item-main';
+            var title = document.createElement('span');
+            title.className = 'search-item-title';
+            title.textContent = ch.title || ('Chapter ' + (total - i));
+            main.appendChild(title);
+            btn.appendChild(num);
+            btn.appendChild(main);
+            btn.addEventListener('click', function () { pickChapter(ch, work); });
+            searchList.appendChild(btn);
+        });
+    }
+
+    function pickChapter(chapter, work) {
+        urlInput.value = chapter.url;
+        urlInput.removeAttribute('aria-invalid');
+        urlInput.classList.remove('shake');
+        updateDownloadBtn();
+        log('Pilih chapter: ' + work.title + ' ' + (chapter.title || ''), 'ok');
+        urlInput.scrollIntoView({ block: 'center' });
+        urlInput.focus({ preventScroll: true });
+    }
+
+    function onSearchSubmit(e) {
+        e.preventDefault();
+        var q = searchInput.value.trim();
+        if (!q) {
+            setSearchStatus('Ketik judul komik dulu.', 'err');
+            return;
+        }
+        if (searchBusy) return;
+        searchBusy = true;
+        searchBtn.disabled = true;
+        searchList.hidden = true;
+        searchBack.hidden = true;
+        setSearchStatus('Mencari "' + q + '"…');
+        lastSearchQuery = q;
+        fetchViaProxy(TWMANGA_BASE + '/search?q=' + encodeURIComponent(q))
+            .then(function (html) {
+                var works = parseSearchWorks(html);
+                lastSearchWorks = works;
+                renderSearchWorks(works, q);
+            })
+            .catch(function (err) {
+                lastSearchWorks = null;
+                setSearchStatus('Pencarian gagal' + (err && err.message ? ' — ' + err.message : '') + '.', 'err');
+            })
+            .then(function () {
+                searchBusy = false;
+                searchBtn.disabled = false;
+            });
+    }
+
+    function initSearch() {
+        if (!searchForm) return;
+        searchForm.addEventListener('submit', onSearchSubmit);
+        searchBack.addEventListener('click', function () {
+            if (!lastSearchWorks) return;
+            openWork = null;
+            renderSearchWorks(lastSearchWorks, lastSearchQuery);
+        });
+    }
+
+    // ============================================================
     // EVENTS
     // ============================================================
     function init() {
         loadSavedSettings();
         updateOnlineStatus();
+        initSearch();
         document.querySelectorAll('.report-tools .chip').forEach(function (chip) { chip.dataset.label = chip.textContent.trim(); });
         renderReport();
 

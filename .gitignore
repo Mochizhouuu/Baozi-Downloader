@@ -79,3 +79,4 @@ playwright-report/
 blob-report/
 .playwright/
 tests/artifacts/
+.keyfront-lite-out/

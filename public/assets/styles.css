@@ -1,6 +1,7 @@
-/* Baozi Downloader — Trial Fetch visual language.
- * Warm cream dotted background, rounded Baloo headings, soft panels,
- * pastel pill buttons. Every color and size comes from tokens.css.
+/* Baozi Downloader — "ink & jade" console visual language.
+ * App-bar header ramping, command bar dengan CTA gradasi, log terminal.
+ * Semua warna dan ukuran dari tokens.css. Layout overflow-safe:
+ * track grid minmax(0,1fr), anak flex min-width:0, body overflow-x clip.
  */
 
 [hidden] { display: none; }
@@ -51,6 +52,7 @@ body::before {
    app shell (main content + sticky log side pane). */
 .wrap {
     width: min(calc(100% - 2 * var(--space-4)), var(--container));
+    max-width: 100%;
     margin-inline: auto;
     padding-block: max(var(--space-4), env(safe-area-inset-top)) var(--space-8);
     padding-inline: max(var(--space-4), env(safe-area-inset-left)) max(var(--space-4), env(safe-area-inset-right));
@@ -63,36 +65,33 @@ body::before {
     .wrap { width: min(calc(100% - 2 * var(--space-6)), 72rem); }
 }
 
-/* Brand header: real BD logo (transparent PNG) + title left, topbar right. */
+/* App-bar header: baris pertama = tile logo BD + tiga tombol ikon;
+   baris kedua = judul ramping. Semua item fixed-size, tidak bisa overflow. */
 .site-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
+    display: grid;
+    gap: var(--space-2);
     margin-bottom: var(--space-5);
 }
-.brand {
+.head-row {
     display: flex;
     align-items: center;
     gap: var(--space-3);
     min-width: 0;
 }
+/* Tile BD: aset PWA (monogram gradasi di atas latar gelap) jadi badge bulat. */
 .brand-logo {
     flex: none;
-    width: 4.25rem;
-    height: 4.25rem;
-    object-fit: contain;
-}
-@media (max-width: 40em) {
-    .site-head { flex-wrap: wrap; gap: var(--space-3); }
-    .topbar { order: -1; width: 100%; margin-bottom: 0; }
-    .brand-logo { width: 3.5rem; height: 3.5rem; }
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-1);
 }
 .topbar {
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
     gap: var(--space-2);
-    margin: 0;
+    margin-inline-start: auto;
 }
 .icon-btn {
     display: inline-flex;
@@ -124,13 +123,13 @@ body::before {
 }
 .icon-btn:active { transform: translateY(0); }
 
-/* Title sits in the brand row next to the logo: bold, left-aligned. */
+/* Title: baris kedua yang ramping di bawah app bar — compact, left-aligned. */
 .title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2rem);
+    font-size: 1.0625rem;
     font-weight: 700;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.01em;
     color: var(--title-color);
     white-space: nowrap;
 }
@@ -162,6 +161,8 @@ body::before {
 
 /* Panels: soft cream cards with a thin border and gentle shadow. */
 .panel {
+    min-width: 0;
+    max-width: 100%;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-panel);
@@ -175,11 +176,11 @@ body::before {
 
 /* App shell: single column on phones; two panes on wide screens —
    form/results on the left, sticky status & log on the right. */
-.app-grid { display: grid; grid-template-columns: 1fr; gap: var(--space-4); }
+.app-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .pane { display: grid; gap: var(--space-4); min-width: 0; }
 .pane .panel { margin-bottom: 0; }
 @media (min-width: 64em) {
-    .app-grid { grid-template-columns: minmax(0, 1fr) 21rem; align-items: start; }
+    .app-grid { grid-template-columns: minmax(0, 1fr) 20rem; align-items: start; }
     .pane-side .panel {
         position: sticky;
         top: var(--space-4);
@@ -212,6 +213,15 @@ body::before {
     margin-bottom: var(--space-3);
 }
 .panel-head .panel-label { margin: 0; }
+/* Label + status mesin berbagi satu baris: chip ke kanan, compact. */
+.field-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+}
+.field-row .panel-label { margin: 0; }
 .count-badge {
     display: inline-flex;
     align-items: center;
@@ -233,6 +243,7 @@ body::before {
     display: flex;
     align-items: stretch;
     gap: var(--space-2);
+    min-width: 0;
 }
 .command {
     display: flex;
@@ -283,6 +294,7 @@ body::before {
 /* The CTA embedded inside the command bar. */
 .command-cta {
     flex: none;
+    min-width: 0;
     margin-right: 2px;
     min-height: calc(var(--control-h) - 8px);
     padding: 0 var(--space-4);
@@ -294,7 +306,6 @@ body::before {
     .input-row { flex-wrap: wrap; }
     .input-row .btn-secondary { flex: 1 1 100%; }
     .command-cta { padding: 0 var(--space-3); }
-    /* Roomier content box on small screens (panel padding 24px -> 16px). */
     .panel { padding: var(--space-4); }
 }
 
@@ -404,8 +415,8 @@ body::before {
     flex: none;
     display: grid;
     place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 2.75rem;
+    height: 2.75rem;
     margin: -0.35rem -0.35rem -0.35rem 0;
     padding: 0;
     border: 0;
@@ -420,14 +431,7 @@ body::before {
 }
 .alert-close:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 0; }
 
-/* Engine status + hint under the form. */
-.status-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-3);
-    margin-top: var(--space-3);
-}
+/* Engine status chip (duduk di baris label form). */
 .status-chip {
     display: inline-flex;
     align-items: center;
@@ -472,7 +476,7 @@ body::before {
     gap: 0.4rem;
     color: var(--text-muted);
     font-family: var(--font-mono);
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 500;
 }
 .step i {
@@ -486,7 +490,7 @@ body::before {
     background: var(--surface);
     color: var(--text-muted);
     font-style: normal;
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 700;
 }
 .step em {
@@ -546,7 +550,7 @@ body::before {
     margin-top: var(--space-3);
 }
 .chip {
-    min-height: calc(var(--control-h) - 0.5rem);
+    min-height: var(--control-h);
     padding: 0 var(--space-3);
     border: 1px solid var(--border);
     border-radius: var(--radius-pill);
@@ -633,9 +637,9 @@ body::before {
     padding: 2px var(--space-2);
     border-radius: var(--radius-pill);
     font-family: var(--font-mono);
-    font-size: 0.625rem;
+    font-size: 0.75rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     white-space: nowrap;
 }
@@ -668,8 +672,8 @@ body::before {
     flex: none;
     display: grid;
     place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 2.75rem;
+    height: 2.75rem;
     padding: 0;
     border: 1px solid var(--border);
     border-radius: var(--radius-2);
@@ -681,7 +685,7 @@ body::before {
 .log-toggle[aria-expanded="false"] svg { transform: rotate(-90deg); }
 .log-panel.collapsed .log-body { display: none; }
 .log-body {
-    max-height: 9rem;
+    max-height: 6.5rem;
     overflow-y: auto;
     padding: var(--space-3) var(--space-4);
     border: 1px solid var(--border);
@@ -808,7 +812,137 @@ body::before {
 }
 .modal-actions .btn { flex: 1; }
 
+/* Search panel: cari judul -> daftar karya -> daftar chapter -> URL input
+   terisi otomatis. Cover lewat proxy sebagai blob: (CSP img-src hanya
+   'self' data: blob:); gagal load => placeholder monogram. */
+.search-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+    background: var(--surface);
+    transition: border-color var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease);
+}
+.search-bar:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.search-bar input {
+    flex: 1;
+    min-width: 0;
+    min-height: calc(var(--control-h) - 2px);
+    padding: 0 var(--space-3);
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font-size: var(--step-0);
+}
+.search-bar input::placeholder { color: var(--text-muted); }
+.search-bar input:focus { outline: none; }
+.search-bar .btn {
+    flex: none;
+    min-width: 0;
+    min-height: calc(var(--control-h) - 8px);
+    margin-right: 2px;
+}
+.search-status {
+    margin: var(--space-3) 0 0;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.search-status.err { color: var(--danger); }
+.search-list {
+    display: grid;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+}
+.search-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    min-height: 4rem;
+    min-width: 0;
+    padding: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+@media (hover: hover) {
+    .search-item:hover { background: var(--surface-hover); }
+}
+.search-cover {
+    flex: none;
+    width: 2.5rem;
+    height: 3.4rem;
+    object-fit: cover;
+    border-radius: 0.375rem;
+    background: var(--surface-2);
+}
+.search-cover-ph {
+    display: grid;
+    place-items: center;
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+.search-item-num {
+    flex: none;
+    padding: 2px var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    font-weight: 700;
+    white-space: nowrap;
+}
+.search-item-main { flex: 1; min-width: 0; }
+.search-item-title {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    font-weight: 700;
+}
+.search-item-sub {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+}
+.search-back {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-2);
+    background: var(--surface);
+    color: var(--text-muted);
+    cursor: pointer;
+}
+.search-back svg { width: 1rem; height: 1rem; }
+
 @media (forced-colors: active) {
-    .btn, .chip, .radio-row, .panel, .report-item { border: 1px solid ButtonText; }
+    .btn, .chip, .radio-row, .panel, .report-item, .search-item, .search-back { border: 1px solid ButtonText; }
     :focus-visible { outline: 2px solid Highlight; }
 }
