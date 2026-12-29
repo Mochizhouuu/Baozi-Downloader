@@ -601,7 +601,11 @@ async function handleSeries(request, env, options) {
   }
 
   const html = new TextDecoder().decode(upstream.body);
-  const chapterRe = /<a href="\/user\/page_direct\?comic_id=([^&]+)&amp;section_slot=(\d+)&amp;chapter_slot=(\d+)"[^>]*>([^<]*)<\/a>/gi;
+  // Item daftar: <a … class="comics-chapters__item"><div><span>JUDUL</span></div></a>
+  // (judul di dalam span bertingkat, bukan teks langsung di <a>).
+  // Link preview "chapter terbaru" (tanpa class) tidak ikut ter-parse;
+  // duplikat (S,C) tetap di-dedupe.
+  const chapterRe = /<a href="\/user\/page_direct\?comic_id=([^&]+)&amp;section_slot=(\d+)&amp;chapter_slot=(\d+)"[^>]*class="comics-chapters__item"[^>]*>[\s\S]*?<span[^>]*>([^<]+)<\/span>/gi;
   const seen = new Set();
   const chapters = [];
   let m;
