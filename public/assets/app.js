@@ -1432,7 +1432,8 @@ import {
         showProgress(false);
         setProgress(0, 'Progress');
         stepperSteps.forEach(function (el) { el.classList.remove('done', 'active'); });
-        logBox.textContent = 'Ready.';
+        logBox.textContent = '';
+        log('Ready.', 'ok');
         downloadBtn.classList.remove('loading');
         downloadBtn.removeAttribute('aria-busy');
         setResetButtonLabel(false);

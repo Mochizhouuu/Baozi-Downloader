@@ -96,21 +96,16 @@ body::before {
   gap: var(--space-3);
   min-width: 0;
 }
-/* The transparent BD monogram sits directly on the page — no tile,
+/* Trimmed transparent BD monogram: sits directly on the page, no tile,
    border, crop or filter that could deform it. */
 .brand-logo {
   flex: none;
-  width: 4rem;
-  height: 4rem;
-  object-fit: contain;
+  width: 4.25rem;
+  height: auto;
 }
 .brand-copy { min-width: 0; }
 .brand-title {
   margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
   font-family: var(--font-display);
   font-size: var(--step-1);
   font-weight: 700;
@@ -122,6 +117,8 @@ body::before {
 .version-tag {
   display: inline-flex;
   align-items: center;
+  vertical-align: middle;
+  margin-left: 0.35rem;
   min-height: 1.375rem;
   padding: 0 0.45rem;
   border: 1px solid var(--border);
@@ -133,13 +130,6 @@ body::before {
   font-weight: 600;
   line-height: 1;
   letter-spacing: 0;
-}
-.brand-sub {
-  margin: 0.35rem 0 0;
-  color: var(--text-muted);
-  font-size: var(--step--1);
-  line-height: 1.45;
-  max-width: 26rem;
 }
 
 .rail-actions {
@@ -165,7 +155,7 @@ body::before {
   line-height: 1.15;
   cursor: pointer;
   box-shadow: 0 1px 2px rgba(8, 20, 20, 0.04);
-  transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), transform var(--dur-1) var(--ease);
+  transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease), transform var(--dur-1) var(--ease);
 }
 .rail-btn svg {
   flex: none;
@@ -192,7 +182,6 @@ body::before {
 }
 .rail-btn:active { transform: translateY(1px); }
 
-.rail-note { display: none; }
 @media (min-width: 48em) {
   .brand-rail {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -201,7 +190,7 @@ body::before {
     padding-bottom: var(--space-4);
     border-bottom: 1px solid var(--border);
   }
-  .brand-logo { width: 4.25rem; height: 4.25rem; }
+  .brand-logo { width: 4.75rem; }
   .brand-title { font-size: var(--step-2); }
   .rail-actions { grid-template-columns: repeat(3, auto); }
   .rail-btn { padding: 0 var(--space-3); }
@@ -222,46 +211,37 @@ body::before {
     align-items: flex-start;
     gap: var(--space-4);
   }
-  .brand-logo { width: 7.5rem; height: 7.5rem; }
+  .brand-logo { width: 8.75rem; }
   .brand-title {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-2);
-    font-size: var(--step-3);
-    line-height: 1.02;
-    letter-spacing: -0.035em;
-  }
-  .brand-sub {
-    margin: 0;
-    font-size: var(--step-0);
-    max-width: 17rem;
+    font-size: clamp(2rem, 1.5rem + 1.6vw, 2.75rem);
+    line-height: 1.04;
+    letter-spacing: -0.03em;
   }
   .rail-actions {
     grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
     width: 100%;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border);
   }
   .rail-btn {
     justify-content: flex-start;
-    gap: 0.6rem;
-    padding: 0 var(--space-4);
-    font-size: var(--step-0);
-  }
-  .rail-btn svg { width: 1.125rem; height: 1.125rem; }
-  .rail-note {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-2);
-    margin: 0;
+    gap: 0.65rem;
+    padding: 0 var(--space-3);
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
     color: var(--text-muted);
     font-size: var(--step--1);
-    line-height: 1.5;
   }
-  .rail-note svg {
-    flex: none;
-    width: 1.0625rem;
-    height: 1.0625rem;
-    margin-top: 0.12rem;
+  .rail-btn svg {
+    width: 1.125rem;
+    height: 1.125rem;
     color: var(--accent-strong);
+  }
+  .rail-btn:hover {
+    border-color: var(--border);
+    color: var(--text);
   }
 }
 
@@ -1053,6 +1033,7 @@ body::before {
   max-height: 10rem;
   overflow-y: auto;
   padding: var(--space-3) var(--space-4);
+  min-height: 3.25rem;
   border-radius: var(--radius-control);
   background: var(--log-bg);
   color: var(--log-text);
@@ -1208,7 +1189,7 @@ body::before {
 }
 @media (forced-colors: active) {
   .btn, .chip, .panel, .report-item, .search-item, .search-back,
-  .rail-btn, .tab-btn, .log-toggle, .rail-note svg { border: 1px solid ButtonText; }
+  .rail-btn, .tab-btn, .log-toggle { border: 1px solid ButtonText; }
   .tab-btn[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
   :focus-visible { outline: 2px solid Highlight; }
 }

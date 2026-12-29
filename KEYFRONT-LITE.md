@@ -21,7 +21,8 @@
 | Tombol tutup alert pakai inline SVG (bukan `&times;`) | Aturan keyfront-lite: tanpa glyph simbol/emoji | `&times;` |
 | Prefix log `>` (ASCII), bukan `›` | Hindari glyph non-ASCII di log | `›` |
 | `og.png` dibuat manual via PIL (Plus Jakarta Sans tersedia + logo PNG) | Tidak butuh Chromium; hasil deterministik dan tajam | screenshot browser (dilarang lokal) |
-| `sw.js` `CACHE_NAME` → `baozi-v20` | Setiap perubahan HTML/aset wajib bump agar PWA tidak menyajikan UI lama | v19 |
+| `sw.js` `CACHE_NAME` → `baozi-v21` | Setiap perubahan HTML/aset wajib bump agar PWA tidak menyajikan UI lama | v19/v20 |
+| **Rapikan desktop (revisi):** hapus subtitle, catatan rail, dan footer ganda; V5 inline di judul; logo BD pakai aset transparan ter-trim `assets/logo-bd.png` (bbox alpha + padding 10px, bukan crop artwork); tombol rail jadi nav-list di desktop; `#logBox` kosong di HTML (tanpa `Ready.› Ready.` dobel); footer tinggal `© 2026 Mochizhouuu` | Feedback user: desktop lebih baik tapi tidak rapi, banyak tulisan tak perlu seperti "Automatic banner cleanup for manga chapters." | mempertahankan teks dekoratif / tile logo |
 | Chips filter hasil: label disimpan via `dataset.label` saat init | Teks chip diganti jadi `Label (n)` oleh `app.js` | hardcode label di HTML saja |
 
 ## Pengecualian (keyfront-lite-allow)
