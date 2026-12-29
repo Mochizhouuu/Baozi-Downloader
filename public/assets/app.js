@@ -187,7 +187,6 @@ import {
     startOpenCvLoad();
 
     function onOpenCvLoaded() {
-        log('OpenCV.js dimuat, menyiapkan templat…');
         function usable() {
             try { var m = new cv.Mat(); m.delete(); return true; } catch (e) { return false; }
         }
@@ -195,7 +194,6 @@ import {
             cv.onRuntimeInitialized = function () {
                 if (opencvReady) return;
                 opencvReady = true;
-                log('OpenCV siap.', 'ok');
                 loadBannerReferences();
             };
         }
@@ -208,7 +206,6 @@ import {
                 clearInterval(timer);
                 if (!opencvReady) {
                     opencvReady = true;
-                    log('OpenCV siap.', 'ok');
                     loadBannerReferences();
                 }
             } else if (++tries > maxTries) {
@@ -588,7 +585,6 @@ import {
         bannerLoading = true;
         engineTagText.textContent = 'OpenCV: memuat templat…';
         engineTag.classList.remove('ready', 'error');
-        log('Memuat templat banner…');
         var imgs = ['banner690', 'banner800', 'banner1280', 'banner2000']
             .map(function (id) { return $(id); }).filter(Boolean);
         try {
@@ -631,8 +627,7 @@ import {
             });
             bannerReady = templateMats.length > 0;
             if (!bannerReady) throw new Error('Tidak ada templat banner yang termuat.');
-            var dims = templateMats.map(function (t) { return t.width + '×' + t.height; }).join(', ');
-            log('Siap. ' + templateMats.length + ' templat: ' + dims + '.', 'ok');
+            log('Siap.', 'ok');
             engineTagText.textContent = 'OpenCV: ready (' + templateMats.length + ')';
             engineTag.classList.add('ready');
             engineTag.classList.remove('error');
@@ -1424,7 +1419,7 @@ import {
         showProgress(false);
         setProgress(0, 'Progres');
         stepperSteps.forEach(function (el) { el.classList.remove('done', 'active'); });
-        logBox.textContent = 'Siap. Tempel URL chapter lalu pilih Unduh Chapter.';
+        logBox.textContent = 'Siap.';
         downloadBtn.classList.remove('loading');
         downloadBtn.removeAttribute('aria-busy');
         setResetButtonLabel(false);
