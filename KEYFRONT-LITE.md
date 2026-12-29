@@ -17,6 +17,7 @@ Mode: **redesign** (seluruh UI) + fitur baru **Search** (cari judul → karya �
 | Header app bar 2 baris: tile logo 40px + 3 tombol ikon / judul 17px di bawah | Kompak & proporsi baru; item fixed-size tidak mungkin overflow | logo 56px + judul besar inline (versi lama) |
 | Container `--container: 36rem` (576px) | Lebih ramping dari 40rem; dua pane tetap di ≥64em | 40rem lama |
 | Chip status OpenCV pindah ke baris label form (`field-row`) | Hemat satu baris; status tetap dekat tombol CTA | baris `status-row` terpisah |
+| Menu URL & Cari dipisah jadi **tab dalam satu panel** (bukan dua panel bertumpuk) | Permintaan user: "menu masukkan url sama Cari dipisah, jangan jadi satu panjang"; halaman lebih pendek satu panel, dua mode jelas | dua panel bertumpuk (versi sebelumnya) |
 | Font: Bricolage Grotesque (display) + stack sistem (body) | Space Grotesk & Inter font reflex (dilarang slop-lint); hanya 1 keluarga diunduh; sistem = cepat di HP | `keyfront-lite-allow` membebaskan font lama (ditolak: melanggar semangat skill) |
 | `::selection` warna teks `--cta-contrast` (#081414) | Putih di atas aksen 2.84:1 < 4.5:1 (slop-lint) | putih lama |
 | Log awal "Siap." + event online di-drop; hanya offline yang tercatat | Log lama seret: "Memuat…› Koneksi internet kembali." saat load biasa | log semua event jaringan |

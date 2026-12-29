@@ -815,6 +815,47 @@ body::before {
 /* Search panel: cari judul -> daftar karya -> daftar chapter -> URL input
    terisi otomatis. Cover lewat proxy sebagai blob: (CSP img-src hanya
    'self' data: blob:); gagal load => placeholder monogram. */
+/* Mode switcher: dua menu (URL / Cari) dipisah lewat tab dalam satu
+   panel — halaman tidak jadi panjang dua panel bertumpuk. */
+.tab-strip {
+    display: flex;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+}
+.tab-btn {
+    flex: 1;
+    min-height: var(--control-h);
+    min-width: 0;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+}
+.tab-btn[aria-selected="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--text);
+}
+.tab-pane[hidden] { display: none; }
+@media (hover: hover) {
+    .tab-btn:hover:not([aria-selected="true"]) { background: var(--surface-hover); }
+}
+.search-bar-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+}
+.search-bar-row .search-bar { flex: 1; min-width: 0; }
 .search-bar {
     display: flex;
     align-items: center;
