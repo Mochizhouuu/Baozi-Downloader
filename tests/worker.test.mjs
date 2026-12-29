@@ -603,9 +603,12 @@ const SERIES_HTML = [
   '<!doctype html><html><head><title>Solo Quest - 包子漫畫</title></head><body>',
   '<h1 class="comic-title">Solo Quest</h1>',
   '<amp-img src="https://static-tw.baozimh.com/cover/solo-quest.jpg"></amp-img>',
-  '<a href="/user/page_direct?comic_id=solo-quest&amp;section_slot=0&amp;chapter_slot=3" rel="noopener">Chapter 3</a>',
-  '<a href="/user/page_direct?comic_id=solo-quest&amp;section_slot=0&amp;chapter_slot=5" rel="noopener">Chapter 5</a>',
-  '<a href="/user/page_direct?comic_id=solo-quest&amp;section_slot=0&amp;chapter_slot=3" rel="noopener">Chapter 3</a>',
+  // Preview "chapter terbaru" (tanpa class, teks langsung) — TIDAK boleh ter-parse.
+  '<a href="/user/page_direct?comic_id=solo-quest_hsvfkb&amp;section_slot=0&amp;chapter_slot=7" rel="noopener">Chapter 7</a>',
+  // Item daftar: judul di dalam <div><span> bertingkat.
+  '<a href="/user/page_direct?comic_id=solo-quest_hsvfkb&amp;section_slot=0&amp;chapter_slot=3" class="comics-chapters__item" data-v-x><div style="flex: 1;"><span>Chapter 3</span></div></a>',
+  '<a href="/user/page_direct?comic_id=solo-quest_hsvfkb&amp;section_slot=0&amp;chapter_slot=5" class="comics-chapters__item" data-v-x><div style="flex: 1;"><span>Chapter 5</span></div></a>',
+  '<a href="/user/page_direct?comic_id=solo-quest_hsvfkb&amp;section_slot=0&amp;chapter_slot=3" class="comics-chapters__item" data-v-x><div style="flex: 1;"><span>Chapter 3</span></div></a>',
   '</body></html>'
 ].join('\n');
 
