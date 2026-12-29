@@ -587,3 +587,129 @@ test('sanitizeForDiscord strips control characters, neutralizes URLs, escapes Ma
   assert.equal(truncated.length, 10);
   assert.ok(truncated.endsWith('…'));
 });
+
+// ============================================================
+// /search & /series: halaman publik twmanga, parse server-side, JSON
+// ============================================================
+const SEARCH_HTML = [
+  '<html><body>',
+  '<a href="/comic/abc-1" title="Title &amp; One" class="comics-card__poster x"><amp-img src="https://static-tw.baozimh.com/cover/abc-1.jpg?w=285&amp;h=375"></amp-img></a>',
+  '<a href="/comic/def-2" title="Second" class="comics-card__poster"><amp-img src="https://static-tw.baozimh.com/cover/def-2.jpg"></amp-img></a>',
+  '<a href="/comic/abc-1" title="Title &amp; One" class="comics-card__poster x"><amp-img src="https://static-tw.baozimh.com/cover/abc-1.jpg"></amp-img></a>',
+  '</body></html>'
+].join('\n');
+
+const SERIES_HTML = [
+  '<!doctype html><html><head><title>Solo Quest - 包子漫畫</title></head><body>',
+  '<h1 class="comic-title">Solo Quest</h1>',
+  '<amp-img src="https://static-tw.baozimh.com/cover/solo-quest.jpg"></amp-img>',
+  '<a href="/user/page_direct?comic_id=solo-quest&amp;section_slot=0&amp;chapter_slot=3" rel="noopener">Chapter 3</a>',
+  '<a href="/user/page_direct?comic_id=solo-quest&amp;section_slot=0&amp;chapter_slot=5" rel="noopener">Chapter 5</a>',
+  '<a href="/user/page_direct?comic_id=solo-quest&amp;section_slot=0&amp;chapter_slot=3" rel="noopener">Chapter 3</a>',
+  '</body></html>'
+].join('\n');
+
+test('/search returns parsed, deduped JSON works from twmanga', async (t) => {
+  silenceLogs(t);
+  const calls = mockFetch(t, () => new Response(SEARCH_HTML, {
+    status: 200,
+    headers: { 'content-type': 'text/html' }
+  }));
+  const res = await handleRequest(proxyRequest('/search?source=twmanga&q=solo', {
+    headers: { Origin: ORIGIN }
+  }), {});
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.source, 'twmanga');
+  assert.equal(body.total, 2, 'duplicate slug must be deduped');
+  assert.equal(body.results[0].title, 'Title & One', 'entities decoded');
+  assert.equal(body.results[0].slug, 'abc-1');
+  assert.equal(body.results[0].url, 'https://www.twmanga.com/comic/abc-1');
+  assert.equal(body.results[0].cover, 'https://static-tw.baozimh.com/cover/abc-1.jpg?w=285&h=375');
+  assert.match(calls[0].url, /www\.twmanga\.com\/search\?q=solo/);
+  assert.equal(res.headers.get('access-control-allow-origin'), ORIGIN);
+});
+
+test('/search validates input and preflight before fetching', async (t) => {
+  const calls = mockFetch(t, () => { throw new Error('should not fetch'); });
+  let res = await handleRequest(proxyRequest('/search'), {});
+  assert.equal(res.status, 400);
+  assert.match((await res.json()).error, /q parameter/);
+  res = await handleRequest(proxyRequest('/search?q=x&source=wmanhua'), {});
+  assert.equal(res.status, 400);
+  assert.equal((await res.json()).error, 'Source not supported');
+  res = await handleRequest(proxyRequest('/search?q=x', { method: 'POST' }), {});
+  assert.equal(res.status, 405);
+  res = await handleRequest(proxyRequest('/search?q=x', {
+    method: 'OPTIONS',
+    headers: { Origin: ORIGIN }
+  }), {});
+  assert.equal(res.status, 204);
+  assert.equal(res.headers.get('access-control-allow-origin'), ORIGIN);
+  assert.equal(calls.length, 0, 'no upstream fetch on validation/preflight');
+});
+
+test('/series follows redirects, dedupes, and sorts chapters descending', async (t) => {
+  silenceLogs(t);
+  mockFetch(t, (url) => {
+    if (url.indexOf('/comic/solo-quest_hsvfkb') === -1) {
+      return new Response(null, {
+        status: 301,
+        headers: { location: 'https://www.twmanga.com/comic/solo-quest_hsvfkb' }
+      });
+    }
+    return new Response(SERIES_HTML, { status: 200, headers: { 'content-type': 'text/html' } });
+  });
+  const res = await handleRequest(proxyRequest('/series?slug=solo-quest'), {});
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.slug, 'solo-quest');
+  assert.equal(body.title, 'Solo Quest');
+  assert.equal(body.total, 2, 'duplicate chapter links must be deduped');
+  assert.equal(body.chapters[0].slot, 5, 'newest (highest slot) first');
+  assert.equal(body.chapters[0].url, 'https://www.twmanga.com/comic/chapter/solo-quest/0_5.html');
+  assert.equal(body.chapters[1].slot, 3);
+  assert.equal(body.cover, 'https://static-tw.baozimh.com/cover/solo-quest.jpg');
+});
+
+test('/series validates slug and maps upstream 404/5xx', async (t) => {
+  const calls = mockFetch(t, () => { throw new Error('should not fetch'); });
+  let res = await handleRequest(proxyRequest('/series?slug=' + encodeURIComponent('../../etc')), {});
+  assert.equal(res.status, 400);
+  res = await handleRequest(proxyRequest('/series'), {});
+  assert.equal(res.status, 400);
+  assert.equal(calls.length, 0);
+
+  mockFetch(t, () => new Response('<html>404</html>', {
+    status: 404,
+    headers: { 'content-type': 'text/html' }
+  }));
+  res = await handleRequest(proxyRequest('/series?slug=solo-quest'), {});
+  assert.equal(res.status, 404);
+  assert.equal((await res.json()).error, 'Comic not found');
+});
+
+test('cover path is allowed on static-tw.baozimh.com only', async (t) => {
+  silenceLogs(t);
+  const img = bytes(4096, 0x89);
+  const imgResponse = () => new Response(img, {
+    status: 200,
+    headers: { 'content-type': 'image/jpeg' }
+  });
+
+  let calls = mockFetch(t, imgResponse);
+  let res = await handleRequest(proxyRequest(
+    '/?url=' + encodeURIComponent('https://static-tw.baozimh.com/cover/a.jpg'),
+    { headers: { Origin: ORIGIN } }
+  ), {});
+  assert.equal(res.status, 200, 'first-party mirror /cover/ must pass');
+  assert.equal(calls.length, 1);
+
+  calls = mockFetch(t, imgResponse);
+  res = await handleRequest(proxyRequest(
+    '/?url=' + encodeURIComponent('https://s1.baozicdn.com/cover/a.jpg'),
+    { headers: { Origin: ORIGIN } }
+  ), {});
+  assert.equal(res.status, 400, '/cover/ on generic CDNs stays rejected');
+  assert.equal((await res.json()).error, 'Rejected asset path');
+});

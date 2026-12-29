@@ -1529,62 +1529,43 @@ import {
 
     // ============================================================
     // SEARCH: cari judul -> daftar karya -> daftar chapter -> URL
-    // terisi otomatis. Halaman search & series twmanga adalah HTML
-    // publik; diambil lewat proxy yang sama dengan pipeline chapter.
-    // Cover lewat proxy sebagai blob: (CSP img-src: 'self' data:
-    // blob:); gagal => placeholder monogram.
+    // terisi otomatis. Endpoint /search & /series di worker corsproxy
+    // (parse server-side, jawaban JSON). Cover lewat proxy generik
+    // sebagai blob: (CSP img-src: 'self' data: blob:); gagal =>
+    // placeholder monogram.
     // ============================================================
-    var TWMANGA_BASE = 'https://www.twmanga.com';
     var searchBusy = false;
     var lastSearchQuery = '';
     var lastSearchWorks = null;
     var openWork = null;
     var coverBlobs = [];
+    var searchAbort = null;
 
     function revokeCoverBlobs() {
         coverBlobs.forEach(function (u) { URL.revokeObjectURL(u); });
         coverBlobs = [];
     }
 
-    function parseSearchWorks(html) {
-        // Tiap hasil: <a href="/comic/{slug}" title="{judul}"
-        // class="comics-card__poster …"><amp-img src="{cover}">
-        // (markup twmanga; dedupe via slug).
-        var re = /<a href="\/comic\/([^"?#]+)"[^>]*title="([^"]+)"[^>]*class="comics-card__poster[^"]*"[\s\S]*?<amp-img[^>]*src="([^"]+)"/gi;
-        var seen = {};
-        var works = [];
-        var m;
-        while ((m = re.exec(html)) !== null) {
-            var slug = m[1].trim();
-            if (!slug || seen[slug]) continue;
-            seen[slug] = true;
-            works.push({ slug: slug, title: m[2].trim(), cover: (m[3] || '').replace(/&amp;/g, '&') });
-            if (works.length >= 30) break;
-        }
-        return works;
+    // Endpoint JSON di worker (bukan proxy generik): /search?q=… dan
+    // /series?slug=… — kedua route sudah ada di corsproxy (update Des 2026).
+    function fetchSearchJson(path, params, signal) {
+        var u = PROXY + path + '?' + new URLSearchParams(params).toString();
+        return fetch(u, { cache: 'no-store', signal: signal || null })
+            .then(function (res) {
+                if (!res.ok) {
+                    return readErrorDetail(res).then(function (detail) {
+                        throw appError('SEARCH_HTTP_' + res.status,
+                            'HTTP ' + res.status + (detail ? ' — ' + detail : ''));
+                    });
+                }
+                return res.json();
+            });
     }
 
-    function parseWorkChapters(html, slug) {
-        // Link chapter di halaman series twmanga:
-        // /user/page_direct?comic_id={slug}&section_slot={S}&chapter_slot={C}
-        // (di-render dua kali di HTML; dedupe + urut eksplisit terbaru->terlama).
-        var re = /<a href="\/user\/page_direct\?comic_id=([^&]+)&amp;section_slot=(\d+)&amp;chapter_slot=(\d+)"[^>]*class="comics-chapters__item"[^>]*><div[^>]*><span[^>]*>([^<]+)<\/span>/g;
-        var seen = {};
-        var chapters = [];
-        var m;
-        while ((m = re.exec(html)) !== null) {
-            var key = m[2] + '_' + m[3];
-            if (seen[key]) continue;
-            seen[key] = true;
-            chapters.push({
-                section: parseInt(m[2], 10),
-                slot: parseInt(m[3], 10),
-                title: m[4].trim(),
-                url: TWMANGA_BASE + '/comic/chapter/' + slug + '/' + m[2] + '_' + m[3] + '.html'
-            });
-        }
-        chapters.sort(function (a, b) { return (b.section - a.section) || (b.slot - a.slot); });
-        return chapters;
+    function restartSearchAbort() {
+        if (searchAbort) searchAbort.abort();
+        searchAbort = new AbortController();
+        return searchAbort.signal;
     }
 
     function setSearchStatus(message, kind) {
@@ -1667,9 +1648,10 @@ import {
         searchList.hidden = true;
         searchBack.hidden = true;
         setSearchStatus('Memuat daftar chapter "' + w.title + '"…');
-        fetchViaProxy(TWMANGA_BASE + '/comic/' + encodeURIComponent(w.slug))
-            .then(function (html) {
-                var chapters = parseWorkChapters(html, w.slug);
+        var signal = restartSearchAbort();
+        fetchSearchJson('/series', { slug: w.slug }, signal)
+            .then(function (data) {
+                var chapters = (data && data.chapters) || [];
                 if (!chapters.length) {
                     searchList.hidden = false;
                     searchBack.hidden = !lastSearchWorks;
@@ -1677,10 +1659,11 @@ import {
                     setSearchStatus('Tidak ada chapter yang terbaca di halaman ini.', 'err');
                     return;
                 }
-                openWork = { slug: w.slug, title: w.title, chapters: chapters };
+                openWork = { slug: w.slug, title: (data && data.title) || w.title, chapters: chapters };
                 renderSearchChapters(openWork);
             })
             .catch(function (err) {
+                if (err && err.name === 'AbortError') return;
                 searchList.hidden = false;
                 searchBack.hidden = !lastSearchWorks;
                 openWork = null;
@@ -1743,13 +1726,15 @@ import {
         searchBack.hidden = true;
         setSearchStatus('Mencari "' + q + '"…');
         lastSearchQuery = q;
-        fetchViaProxy(TWMANGA_BASE + '/search?q=' + encodeURIComponent(q))
-            .then(function (html) {
-                var works = parseSearchWorks(html);
+        var signal = restartSearchAbort();
+        fetchSearchJson('/search', { source: 'twmanga', q: q }, signal)
+            .then(function (data) {
+                var works = (data && data.results) || [];
                 lastSearchWorks = works;
                 renderSearchWorks(works, q);
             })
             .catch(function (err) {
+                if (err && err.name === 'AbortError') return;
                 lastSearchWorks = null;
                 setSearchStatus('Pencarian gagal' + (err && err.message ? ' — ' + err.message : '') + '.', 'err');
             })

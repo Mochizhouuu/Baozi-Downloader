@@ -22,8 +22,10 @@ Mode: **redesign** (seluruh UI) + fitur baru **Search** (cari judul → karya �
 | Log awal "Siap." + event online di-drop; hanya offline yang tercatat | Log lama seret: "Memuat…› Koneksi internet kembali." saat load biasa | log semua event jaringan |
 | Font kecil dinaikkan ke 12px (`.step`, `.report-tag`); target sentuh 44px (chip, log-toggle, alert-close, search) | Aturan mobile skill; 0.7rem/0.625rem di bawah ambang | ukuran lama |
 | Search: halaman search & series twmanga via proxy generik, parse regex client-side (diadaptasi dari Trial-Fetch) | Worker corsproxy sudah generik + allowlist twmanga; tanpa deploy worker baru | port `?action=search` ke worker (butuh deploy CF) |
-| Cover search lewat proxy → `blob:` (img-src hanya 'self' data: blob:), fallback placeholder monogram | CSP memblokir gambar CDN eksternal; blob: diizinkan | menambah host ke img-src (melemahkan CSP) |
-| sw.js `CACHE_NAME` → `baozi-v17` | Setiap perubahan asset wajib bump | v16 |
+| **REVISI:** Search lewat endpoint baru worker `GET /search` & `GET /series` (parse server-side, JSON) | Bukti live: halaman /search twmanga yang diambil via proxy generik TIDAK memuat markup hasil (halaman shell; query "leveling" = 0 hasil; regex lama salah kelas: judul di dalam teks `<a>` bukan `<span>`); parsing di browser rapuh | parse client-side |
+| Whitelist path `/cover/` hanya di `static-tw.baozimh.com` (mirror resmi Baozi) di branch gambar proxy; CDN lain tetap ditolak | Cover hasil search hidup di `static-tw.baozimh.com/cover/…` yang tadinya diblok filter junk-path | longgarkan untuk semua CDN |
+| Cover tetap di-fetch client-side via proxy generik → blob: (CSP img-src hanya 'self' data: blob:), fallback placeholder monogram | CSP tidak boleh dilebarkan | menambah host ke img-src |
+| sw.js `CACHE_NAME` → `baozi-v17` (lalu `baozi-v18` setelah worker search) | Setiap perubahan asset wajib bump | v16 |
 
 ## Pengecualian (keyfront-lite-allow)
 - `sri-missing` — gtag.js (index.html): Google tidak menyediakan hash SRI stabil untuk gtag.js;

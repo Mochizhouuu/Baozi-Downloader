@@ -403,7 +403,12 @@ async function handleProxy(request, env, options) {
   if (isImageRequest) {
     let decodedPath = targetUrlObj.pathname;
     try { decodedPath = decodeURIComponent(decodedPath); } catch (_) {}
-    if (/(^|\/)(cover|logo|icon|thumb|placeholder|ad-|banner)(\/|$)/i.test(decodedPath)) {
+    // Covers dari endpoint /search & /series hidup di mirror resmi Baozi
+    // (static-tw.baozimh.com) di bawah /cover/ — path itu legit di sana;
+    // CDN lain tetap dijaga dari junk path.
+    const junkyPath = /(^|\/)(logo|icon|thumb|placeholder|ad-|banner)(\/|$)/i.test(decodedPath)
+      || (/(^|\/)cover(\/|$)/i.test(decodedPath) && targetUrlObj.hostname !== 'static-tw.baozimh.com');
+    if (junkyPath) {
       return jsonResponse(request, env, {
         error: 'Rejected asset path',
         pathname: targetUrlObj.pathname
@@ -469,6 +474,184 @@ async function handleProxy(request, env, options) {
     status,
     headers: responseHeaders
   });
+}
+
+// ============================================================
+// SEARCH + SERIES: halaman publik www.twmanga.com (tanpa kredensial
+// app), di-fetch server-side dengan header browser, diparse di sini,
+// dan dikembalikan sebagai JSON supaya frontend tidak perlu mem-parse
+// markup. Pola regex mengikuti markup yang terverifikasi (Des 2026):
+// hasil pencarian = <a class="comics-card__poster"> + <amp-img src>,
+// daftar chapter = link /user/page_direct (di-render dua kali, jadi
+// dedupe + sort eksplisit).
+// ============================================================
+const TWMANGA_PUBLIC = 'https://www.twmanga.com';
+const TWMANGA_PUBLIC_HEADERS = new Headers({
+  'User-Agent': 'Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
+  'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+  'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
+  'Referer': TWMANGA_PUBLIC + '/'
+});
+
+function decodeHtmlEntities(s) {
+  return String(s || '')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ');
+}
+
+async function fetchTwmangaPage(path, options = {}) {
+  const headers = new Headers(TWMANGA_PUBLIC_HEADERS);
+  return safeFetch(TWMANGA_PUBLIC + path, {
+    method: 'GET',
+    headers,
+    maxRedirects: 3,
+    timeoutMs: options.timeoutMs ?? FETCH_TIMEOUT_MS
+  });
+}
+
+async function handleSearch(request, env, options) {
+  const methods = 'GET, HEAD, OPTIONS';
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return jsonResponse(request, env, { error: 'Method not allowed' }, 405, methods, { Allow: methods });
+  }
+  const limit = await enforceRateLimit(env, 'PROXY_RATE_LIMITER', 'search', request);
+  if (!limit.allowed) {
+    return jsonResponse(request, env, { error: 'Too many requests' }, 429, methods, { 'Retry-After': '60' });
+  }
+
+  const requestUrl = new URL(request.url);
+  const source = String(requestUrl.searchParams.get('source') || 'twmanga').toLowerCase();
+  if (source !== 'twmanga') {
+    return jsonResponse(request, env, { error: 'Source not supported', supported: ['twmanga'] }, 400, methods);
+  }
+  const q = String(requestUrl.searchParams.get('q') || '').trim();
+  if (q.length < 1 || q.length > 60) {
+    return jsonResponse(request, env, { error: 'Missing or too long q parameter (1-60 chars)' }, 400, methods);
+  }
+
+  let upstream;
+  try {
+    upstream = await fetchTwmangaPage('/search?q=' + encodeURIComponent(q), options);
+  } catch (err) {
+    return jsonResponse(request, env, { error: 'Search fetch failed', detail: String((err && err.message) || err) }, 502, methods);
+  }
+  if (upstream.status < 200 || upstream.status >= 300) {
+    return jsonResponse(request, env, {
+      error: 'Search page failed',
+      status: upstream.status,
+      detail: upstreamErrorDetail(upstream.body, upstream.headers.get('content-type') || '')
+    }, 502, methods);
+  }
+
+  const html = new TextDecoder().decode(upstream.body);
+  const re = /<a href="\/comic\/([^"?#]+)"[^>]*title="([^"]+)"[^>]*class="comics-card__poster[^"]*"[\s\S]*?<amp-img[^>]*src="([^"]+)"/gi;
+  const seen = new Set();
+  const results = [];
+  let m;
+  while ((m = re.exec(html)) !== null) {
+    const slug = decodeHtmlEntities(m[1]).trim();
+    if (!slug || slug === 'sitemap' || seen.has(slug)) continue;
+    seen.add(slug);
+    results.push({
+      title: decodeHtmlEntities(m[2]).trim(),
+      slug,
+      url: TWMANGA_PUBLIC + '/comic/' + slug,
+      cover: decodeHtmlEntities(m[3]).trim()
+    });
+    if (results.length >= 30) break;
+  }
+  return jsonResponse(request, env, { source, query: q, total: results.length, results }, 200, methods);
+}
+
+async function handleSeries(request, env, options) {
+  const methods = 'GET, HEAD, OPTIONS';
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return jsonResponse(request, env, { error: 'Method not allowed' }, 405, methods, { Allow: methods });
+  }
+  const limit = await enforceRateLimit(env, 'PROXY_RATE_LIMITER', 'series', request);
+  if (!limit.allowed) {
+    return jsonResponse(request, env, { error: 'Too many requests' }, 429, methods, { 'Retry-After': '60' });
+  }
+
+  const requestUrl = new URL(request.url);
+  const slug = String(requestUrl.searchParams.get('slug') || '').trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9-]{1,119}$/.test(slug)) {
+    return jsonResponse(request, env, { error: 'Missing or invalid slug parameter' }, 400, methods);
+  }
+
+  let upstream;
+  try {
+    upstream = await fetchTwmangaPage('/comic/' + encodeURIComponent(slug), options);
+  } catch (err) {
+    return jsonResponse(request, env, { error: 'Series fetch failed', detail: String((err && err.message) || err) }, 502, methods);
+  }
+  if (upstream.status === 404) {
+    return jsonResponse(request, env, { error: 'Comic not found', slug }, 404, methods);
+  }
+  if (upstream.status < 200 || upstream.status >= 300) {
+    return jsonResponse(request, env, {
+      error: 'Series page failed',
+      status: upstream.status,
+      detail: upstreamErrorDetail(upstream.body, upstream.headers.get('content-type') || '')
+    }, 502, methods);
+  }
+
+  const html = new TextDecoder().decode(upstream.body);
+  const chapterRe = /<a href="\/user\/page_direct\?comic_id=([^&]+)&amp;section_slot=(\d+)&amp;chapter_slot=(\d+)"[^>]*>([^<]*)<\/a>/gi;
+  const seen = new Set();
+  const chapters = [];
+  let m;
+  while ((m = chapterRe.exec(html)) !== null) {
+    const section = parseInt(m[2], 10);
+    const slot = parseInt(m[3], 10);
+    const key = section + '_' + slot;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const title = decodeHtmlEntities(m[4]).trim();
+    const visibleNumber = (title.match(/第(\d+)[话話]/) || [])[1];
+    chapters.push({
+      section,
+      slot,
+      number: visibleNumber ? parseInt(visibleNumber, 10) : slot,
+      title,
+      url: TWMANGA_PUBLIC + '/comic/chapter/' + slug + '/' + section + '_' + slot + '.html'
+    });
+  }
+  // Terbaru dulu (section lalu slot, keduanya descending).
+  chapters.sort((a, b) => (b.section - a.section) || (b.slot - a.slot));
+
+  let title = '';
+  const h1 = html.match(/<h1[^>]*>([^<]+)<\/h1>/i);
+  if (h1) title = decodeHtmlEntities(h1[1]).trim();
+  if (!title) {
+    const t = html.match(/<title>([^<]*)<\/title>/i);
+    if (t) title = decodeHtmlEntities(t[1]).replace(/\s*[-|]\s*(?:包子漫畫|包子漫画).*$/, '').trim();
+  }
+  let cover = '';
+  const coverMatch = html.match(/<amp-img[^>]*src="([^"]+)"/i);
+  if (coverMatch && !coverMatch[1].includes('default_cover')) {
+    cover = decodeHtmlEntities(coverMatch[1]).trim();
+  }
+
+  if (chapters.length === 0) {
+    return jsonResponse(request, env, {
+      error: 'No chapters found in series page',
+      slug,
+      note: 'Expected /user/page_direct links. The site may have changed its markup.'
+    }, 404, methods);
+  }
+  return jsonResponse(request, env, {
+    source: 'twmanga',
+    slug,
+    title,
+    cover,
+    total: chapters.length,
+    chapters
+  }, 200, methods);
 }
 
 async function readRequestBodyLimited(request, maxBytes) {
@@ -625,6 +808,14 @@ export async function handleRequest(request, env = {}, options = {}) {
       return jsonResponse(request, env, { error: 'Method not allowed' }, 405, 'POST, OPTIONS', { Allow: 'POST, OPTIONS' });
     }
     return handleReport(request, env, options);
+  }
+  if (path === '/search') {
+    if (request.method === 'OPTIONS') return preflightResponse(request, env, 'GET, HEAD, OPTIONS');
+    return handleSearch(request, env, options);
+  }
+  if (path === '/series') {
+    if (request.method === 'OPTIONS') return preflightResponse(request, env, 'GET, HEAD, OPTIONS');
+    return handleSeries(request, env, options);
   }
   if (path === '/') {
     if (request.method === 'OPTIONS') return preflightResponse(request, env, 'GET, HEAD, OPTIONS');
